@@ -11,7 +11,7 @@ UPSTREAM = "guitar-girl-resuscitation/guitar-girl-memorial-patch"
 EXPECTED_URL = f"https://github.com/{UPSTREAM}.git"
 
 def out(*args):
-    return subprocess.check_output(list(args), cwd=ROOT, text=True).strip()
+    return subprocess.check_output(list(args), cwd=ROOT, encoding="utf-8").strip()
 
 def run(*args):
     subprocess.run(list(args), cwd=ROOT, check=True)
