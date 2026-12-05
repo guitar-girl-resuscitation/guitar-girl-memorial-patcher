@@ -128,6 +128,7 @@ struct DownloadGrant {
     path: PathBuf,
     expires_at: i64,
     transfer: bool,
+    suffix: &'static str,
 }
 
 #[derive(Clone)]
@@ -643,6 +644,7 @@ fn proof_error(error: ChallengeError) -> WebError {
 async fn start_transfer(
     State(state): State<AppState>,
     AxumPath(token): AxumPath<String>,
+    uri: axum::http::Uri,
 ) -> Result<Json<serde_json::Value>, WebError> {
     let next = gateway::tag_token(&random_token()?);
     let mut downloads = state.downloads.lock().await;
@@ -651,10 +653,30 @@ async fn start_transfer(
     if unix_now() > grant.expires_at {
         return Err(WebError(StatusCode::GONE, "download grant expired".into()));
     }
-    let transfer = DownloadGrant { transfer: true, ..grant.clone() };
+    let mut transfer = DownloadGrant { transfer: true, ..grant.clone() };
+    let requested = match uri.query() {
+        None | Some("abi=standard") => None,
+        Some("abi=arm64-v8a") => Some(("arm64-v8a", "-arm64-v8a")),
+        Some("abi=armeabi-v7a") => Some(("armeabi-v7a", "-armeabi-v7a")),
+        _ => return Err(WebError(StatusCode::BAD_REQUEST, "invalid package architecture".into())),
+    };
+    if let Some((abi, suffix)) = requested {
+        if state.config.artifacts.additional_native.is_some() {
+            transfer.path = variant_path(&grant.path, abi);
+        } else if !supported_output_abis(&state).as_array().unwrap().iter().any(|value| value == abi) {
+            return Err(WebError(StatusCode::BAD_REQUEST, "architecture unavailable".into()));
+        }
+        if !transfer.path.is_file() {
+            return Err(WebError(StatusCode::SERVICE_UNAVAILABLE, "package unavailable".into()));
+        }
+        transfer.suffix = suffix;
+    }
     downloads.remove(&token);
     downloads.insert(next.clone(), transfer);
-    Ok(Json(serde_json::json!({ "downloadToken": next })))
+    Ok(Json(serde_json::json!({
+        "downloadToken": next,
+        "abi": requested.map(|(abi, _)| abi).unwrap_or("standard"),
+    })))
 }
 
 async fn download(
@@ -688,10 +710,10 @@ async fn download(
         state.config.versions.deployment_revision,
     ).expect("version validated before serving");
     if uri.query() == Some("ggfm-manifest=1") {
-        return tokio::task::spawn_blocking(move || edge::manifest(&grant.path, length, version.version_code))
+        return tokio::task::spawn_blocking(move || edge::manifest(&grant.path, length, version.version_code, grant.suffix))
             .await.map_err(internal)?;
     }
-    let disposition = format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}.xapk", version.version_code);
+    let disposition = format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}{}.xapk", version.version_code, grant.suffix);
     let mut response = (
         [
             (header::CONTENT_TYPE, "application/octet-stream"),
@@ -771,7 +793,44 @@ fn build_or_reuse(
         let digest = sha256_file(&output).map_err(|error| error.to_string())?;
         write_checksum_noclobber(&checksum, &digest)?;
     }
+    if state.config.artifacts.additional_native.is_some() {
+        for abi in ["armeabi-v7a", "arm64-v8a"] {
+            prepare_variant(&output, abi)?;
+        }
+    }
     Ok((plan.cache_key, output))
+}
+
+fn variant_path(source: &Path, abi: &str) -> PathBuf {
+    let key = format!("single-abi-v1/{}/{abi}", source.file_stem().unwrap().to_string_lossy());
+    source.with_file_name(format!("{}.xapk", hex::encode_upper(Sha256::digest(key))))
+}
+
+// Called under the shared build lock. Publish the digest first, so a killed
+// worker can reconstruct an interrupted variant without trusting partial data.
+fn prepare_variant(source: &Path, abi: &str) -> Result<(), String> {
+    let path = variant_path(source, abi);
+    let side = path.with_extension("sha256");
+    let error = |e: std::io::Error| e.to_string();
+    if path.exists() {
+        let digest = sha256_file(&path).map_err(|e| e.to_string())?;
+        if !digest.eq_ignore_ascii_case(fs::read_to_string(side).map_err(error)?.trim()) {
+            return Err("single-ABI cache checksum mismatch".into());
+        }
+        return Ok(());
+    }
+    let temp = tempfile::tempdir_in(path.parent().unwrap()).map_err(error)?;
+    let staged = temp.path().join("signed.xapk");
+    ggfm_patcher_core::single_abi(source, &staged, abi).map_err(error)?;
+    let digest = sha256_file(&staged).map_err(|e| e.to_string())?;
+    if side.exists() {
+        if !digest.eq_ignore_ascii_case(fs::read_to_string(&side).map_err(error)?.trim()) {
+            return Err("single-ABI recovery checksum mismatch".into());
+        }
+    } else {
+        write_checksum_noclobber(&side, &digest)?;
+    }
+    fs::rename(staged, path).map_err(error)
 }
 
 fn write_checksum_noclobber(path: &Path, digest: &str) -> Result<(), String> {
@@ -861,7 +920,7 @@ async fn grant_download(
             "download capacity reached; retry later".into(),
         ));
     }
-    downloads.insert(token.clone(), DownloadGrant { path, expires_at, transfer: false });
+    downloads.insert(token.clone(), DownloadGrant { path, expires_at, transfer: false, suffix: "" });
     Ok(Json(PatchReady {
         transfer_supported: true,
         cache_key,
@@ -987,7 +1046,7 @@ mod tests {
         fs::write(&file, bytes).unwrap();
         fs::write(file.with_extension("sha256"), hex::encode(Sha256::digest(bytes))).unwrap();
         let Json(grant) = grant_download(&state, cache, file).await.unwrap();
-        let exchange = |t: String| start_transfer(State(state.clone()), AxumPath(t));
+        let exchange = |t: String| start_transfer(State(state.clone()), AxumPath(t), "/".parse().unwrap());
         let Json(result) = exchange(grant.download_token.clone()).await.unwrap();
         let link = result["downloadToken"].as_str().unwrap().to_owned();
         assert_eq!(exchange(grant.download_token).await.unwrap_err().0, StatusCode::NOT_FOUND);
@@ -1000,6 +1059,56 @@ mod tests {
         }
         state.downloads.lock().await.get_mut(&link).unwrap().expires_at = unix_now() - 1;
         assert_eq!(get("/").await.unwrap_err().0, StatusCode::GONE);
+    }
+
+    #[tokio::test]
+    async fn dual_abi_grants_remain_bound_to_the_selected_signed_variant() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = test_state(dir.path());
+        Arc::make_mut(&mut state.config).artifacts.additional_native = Some(ggfm_patcher_core::NativeSupplement {
+            source_split: "fixture".into(), compatibility_manifest: "fixture".into(),
+            bootstrap_so: "fixture".into(), bootstrap_so_sha256: "0".repeat(64),
+            dobby_so: "fixture".into(), dobby_sha256: "0".repeat(64),
+            server_so: "fixture".into(), server_sha256: "0".repeat(64),
+        });
+        let cache = "A".repeat(64);
+        let source = dir.path().join(format!("{cache}.xapk"));
+        for abi in ["standard", "armeabi-v7a", "arm64-v8a"] {
+            let path = if abi == "standard" { source.clone() } else { variant_path(&source, abi) };
+            fs::write(&path, abi).unwrap();
+            fs::write(path.with_extension("sha256"), hex::encode(Sha256::digest(abi))).unwrap();
+            let Json(grant) = grant_download(&state, cache.clone(), source.clone()).await.unwrap();
+            let Json(result) = start_transfer(State(state.clone()), AxumPath(grant.download_token),
+                format!("/?abi={abi}").parse().unwrap()).await.unwrap();
+            assert_eq!(result["abi"], abi);
+            let link = result["downloadToken"].as_str().unwrap().to_owned();
+            let response = download(State(state.clone()), AxumPath(link.clone()),
+                "/?ggfm-manifest=1".parse().unwrap()).await.unwrap();
+            let body = axum::body::to_bytes(response.into_body(), 2048).await.unwrap();
+            let meta: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(meta["cache"], path.file_stem().unwrap().to_str().unwrap());
+            let response = download(State(state.clone()), AxumPath(link),
+                "/?abi=standard".parse().unwrap()).await.unwrap();
+            assert_eq!(axum::body::to_bytes(response.into_body(),128).await.unwrap().as_ref(),abi.as_bytes());
+        }
+    }
+
+    #[tokio::test]
+    async fn invalid_architecture_does_not_consume_grant() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(dir.path());
+        let file = dir.path().join("signed.xapk");
+        fs::write(&file, b"signed").unwrap();
+        let Json(grant) = grant_download(&state, "A".repeat(64), file).await.unwrap();
+        let redeem = |uri: &str| start_transfer(State(state.clone()),
+            AxumPath(grant.download_token.clone()), uri.parse().unwrap());
+        for uri in ["/?abi=../bad", "/?abi=armeabi-v7a", "/?abi=arm64-v8a&abi=standard"] {
+            assert_eq!(redeem(uri).await.unwrap_err().0, StatusCode::BAD_REQUEST);
+        }
+        let Json(result) = redeem("/?abi=arm64-v8a").await.unwrap();
+        let response = download(State(state), AxumPath(result["downloadToken"].as_str().unwrap().into()),
+            "/".parse().unwrap()).await.unwrap();
+        assert!(response.headers()[header::CONTENT_DISPOSITION].to_str().unwrap().ends_with("-arm64-v8a.xapk"));
     }
 
     #[tokio::test]

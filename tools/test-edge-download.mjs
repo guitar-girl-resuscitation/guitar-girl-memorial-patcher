@@ -36,6 +36,14 @@ for (const t of ['fresh','second']) {
   assert.equal(reads,2);
 }
 assert.equal((await redeem('fresh')).status,404);
+for (const suffix of ['-armeabi-v7a','-arm64-v8a']) {
+  manifest.suffix=suffix;
+  tickets.add('variant');
+  const response=await redeem('variant');
+  assert.ok(response.headers.get('content-disposition').endsWith('800041'+suffix+'.xapk'));
+  await response.arrayBuffer();
+}
+delete manifest.suffix;
 manifest.generation = 'C'.repeat(64);
 manifest.versionCode++;
 assert.match((await redeem('damaged')).headers.get('content-disposition'),/800042\.xapk/);

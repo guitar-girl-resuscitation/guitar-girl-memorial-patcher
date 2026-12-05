@@ -13,10 +13,10 @@ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},replaceChildren(...children){this.children=children}}}
 async function page(browserLanguage, stored, blocked=false, prebuilt=true){
  const nodes=new Map();
- for(const id of ['source','status','progress','language','filename','upload','hash','versions'])nodes.set(id,element());
+ for(const id of ['source','status','progress','language','filename','upload','hash','versions','abi','hint','rev','drop'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
- const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:()=>labels,createElement:element,createTextNode:text=>({textContent:text})};
+ const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
  const storage={value:stored,getItem(){if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');this.value=v}};
  const context=vm.createContext({document,navigator:{language:browserLanguage},localStorage:storage,
   fetch:async()=>({ok:true,json:async()=>({prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
@@ -77,3 +77,16 @@ for (const [tag,expected] of [['zh-HK','zh-Hant'],['zh-MO','zh-Hant'],['zh-Hans-
 }
 assert.equal(vm.runInContext("preferredLanguage(['fr-CA','ko-KR','en'])",en.context),'ko');
 assert.equal((await page('ja-JP','zh-Hant')).document.documentElement.lang,'zh-Hant');
+
+for (const abi of ['armeabi-v7a','arm64-v8a']) {
+  en.nodes.get('abi').value=abi;
+  en.nodes.get('abi').onchange();
+  assert.equal(en.nodes.get('hint').className,'warn');
+  en.context.fetch=async url=>{
+    assert.equal(url,'/api/v1/download/t?abi='+abi);
+    return {ok:true,json:async()=>({downloadToken:'selected',abi})};
+  };
+  await vm.runInContext('prepareDownload({downloadToken:"t",transferSupported:true})',en.context);
+  assert.ok(en.nodes.get('status').children[1].textContent.includes(abi));
+  await assert.rejects(vm.runInContext('prepareDownload({downloadToken:"legacy"})',en.context));
+}

@@ -2,6 +2,8 @@
 
 架构支持与原包限制见：[Android 架构选择](docs/ANDROID_ABI.md)。
 
+一般保持「标准」即可。双架构站点还可单独下载 ARMv7 或 ARM64。如果 64 位启动闪退，且手机支持 32 位应用，可以尝试 ARMv7。请先导出存档，再用同一站点生成的包覆盖安装。下次更新时记得重新选择需要的架构。
+
 [English](README.md) · 简体中文
 
 为 **Guitar Girl Fan Memorial Build** 提供严格校验的 CLI 和单 worker 网页补丁工具，将用户提供的受支持原版 XAPK 制作成带内建 Rust 服务端的独立纪念版。

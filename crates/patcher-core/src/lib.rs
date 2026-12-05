@@ -3,6 +3,8 @@ mod manifest;
 mod package;
 mod pipeline;
 mod plan;
+mod variant;
+pub use variant::single_abi;
 mod version;
 
 pub use challenge::{ChallengeError, ChallengeState, ChunkChallenge, ChunkProof};

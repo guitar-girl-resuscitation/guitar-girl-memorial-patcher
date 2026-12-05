@@ -1,5 +1,20 @@
 # Android ABI selection / Android 架构选择
 
+## Download modes / 下载模式
+
+Standard keeps every available ABI. A dual-ABI worker prepares both smaller variants once per build under the same build lock. Budget roughly two extra XAPKs per retained generation. Each variant has its own checksum, encrypted CDN parts and download grant. The APK bytes, signing identity and version stay unchanged. Only the outer ZIP and split manifest differ.
+
+标准模式保留部署支持的全部架构。双架构部署会在同一次构建中生成两份精简包，每个保留版本需额外预留约两个安装包的空间。三种输出各自校验、授权和缓存。切换前先导出存档，使用同一站点覆盖安装。纯 64 位设备无法运行 ARMv7。
+
+To extract a single ABI from your own signed universal output locally, use either command below. 本地也可以从已签名的双架构成品中单独提取一种架构。
+
+```sh
+ggfm-patcher select-abi universal.xapk v7.xapk armeabi-v7a
+ggfm-patcher select-abi universal.xapk v8.xapk arm64-v8a
+```
+
+## Source profiles / 输入配置
+
 The pipeline supports ARM64 (`arm64-v8a`) and ARMv7 (`armeabi-v7a`) through
 separate source profiles. The approved ARM64 APKPure source contains no V7
 game library. The current V7 profile is an experimental private integration

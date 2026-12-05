@@ -43,6 +43,8 @@ enum Command {
         #[arg(long)]
         application_id: Option<String>,
     },
+    /// Keep one ABI from an already signed universal memorial XAPK.
+    SelectAbi { source: PathBuf, output: PathBuf, #[arg(value_parser=["armeabi-v7a","arm64-v8a"])] abi: String },
     Patch(Box<PatchArguments>),
 }
 
@@ -155,6 +157,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             for stage in plan.stages {
                 println!("- {stage}");
             }
+        }
+        Command::SelectAbi { source, output, abi } => {
+            ggfm_patcher_core::single_abi(&source, &output, &abi)?;
+            println!("{}", output.display());
         }
         Command::Patch(arguments) => {
             let PatchArguments {

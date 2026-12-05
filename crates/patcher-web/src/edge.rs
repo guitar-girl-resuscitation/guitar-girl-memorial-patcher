@@ -58,13 +58,13 @@ impl Artifact {
     }
 }
 
-pub fn manifest(path: &Path, length: u64, version: u32) -> Result<Response, WebError> {
+pub fn manifest(path: &Path, length: u64, version: u32, suffix: &str) -> Result<Response, WebError> {
     let cache = path.file_stem().and_then(|s| s.to_str()).filter(|s| hash_string(s))
         .ok_or_else(|| internal("invalid artifact cache key"))?;
     let artifact = Artifact::open(path, true).map_err(internal)?;
     Ok(Json(serde_json::json!({
         "schema": 1, "cache": cache, "generation": artifact.generation,
-        "key": hex::encode(artifact.key), "size": length, "partSize": PART, "versionCode": version
+        "key": hex::encode(artifact.key), "size": length, "partSize": PART, "versionCode": version, "suffix": suffix
     })).into_response())
 }
 

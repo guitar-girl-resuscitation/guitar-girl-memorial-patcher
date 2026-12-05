@@ -4,6 +4,8 @@ English · [简体中文](README.zh-CN.md)
 
 Architecture support and source-package limitations: [Android ABI selection](docs/ANDROID_ABI.md).
 
+Leave **Architecture** on **Standard** unless you need a specific build. Dual-ABI sites also offer ARMv7-only and ARM64-only downloads. If the 64-bit app closes on startup, try ARMv7 only if your device supports 32-bit apps. Export your saves first and update in place from the same site. Choose the same mode again on future visits.
+
 A verified CLI and single-worker web patcher for **Guitar Girl Fan Memorial Build**. It turns a supported, user-supplied original XAPK into a standalone memorial package with an embedded Rust server.
 
 This repository and its public Releases contain tools, **not the original or patched game**.

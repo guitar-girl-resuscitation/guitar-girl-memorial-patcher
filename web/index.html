@@ -1,34 +1,95 @@
 <!doctype html>
-<html lang="zh-Hans"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#16141d"><title>Guitar Girl Fan Memorial Build · Patcher</title>
-<style>:root{color-scheme:dark;--bg:#16141d;--panel:#23202b;--ink:#faf5f8;--sub:#c9c1ce;--accent:#ffb5c7;--line:#514653;font:16px/1.65 "DM Sans",system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main,header,footer{width:min(1060px,100% - 40px);margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--line)}header>a{font-weight:700}select{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:7px;border-radius:7px;font:inherit}
-a{color:var(--accent);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.drop:focus-within{outline:3px solid var(--accent);outline-offset:4px}
-.hero{padding:clamp(32px,6vw,76px) 0 36px;background:radial-gradient(ellipse at 10% 30%,#39273466,transparent 65%)}h1,h2,h3,p{margin:0}h1{font-size:clamp(40px,6.5vw,82px);line-height:1.06;letter-spacing:-.045em}h1 span{display:block;color:var(--accent)}.hero p{max-width:640px;margin:22px 0 0;font-size:1.1rem;color:var(--sub)}h2{font-size:clamp(23px,3vw,32px);line-height:1.3;letter-spacing:-.025em}h3{font-size:1.12rem;line-height:1.45;margin-bottom:5px}
-.layout{display:grid;grid-template-columns:1.12fr 1fr;gap:clamp(24px,5vw,64px);align-items:start}.guide{padding-top:8px}ol{padding:0;list-style:none;counter-reset:steps}li{counter-increment:steps;position:relative;padding:0 0 22px 48px}li:before{content:counter(steps,decimal-leading-zero);position:absolute;left:0;top:0;color:var(--accent);font:18px/1.55 "IBM Plex Mono",monospace}li p,article p,.support p,footer{color:var(--sub)}li p+a{display:inline-block;margin-top:7px}
-.tool{padding:clamp(20px,3vw,32px);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px}.drop{display:grid;gap:4px;background:#2c2632;border:1px dashed #a98595;padding:23px 14px;border-radius:8px;margin:20px 0 12px;text-align:center;cursor:pointer}.drop:hover{background:#372d3a}.drop input{position:absolute;width:1px;height:1px;opacity:0}.muted,#filename{color:var(--sub)}#filename,#status,#hash{overflow-wrap:anywhere}button,a.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:10px 20px;border:0;border-radius:7px;background:var(--accent);color:#30202a;text-decoration:none;line-height:1.45;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer}button:disabled{color:#c9c1ce;background:#47404c;cursor:not-allowed}.actions button{width:100%}progress{width:100%;height:6px;accent-color:var(--accent);display:block;margin:14px 0}#status{margin-top:12px;color:var(--sub);font-size:.94rem}#status.complete{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.band,.sharing,details{margin:24px 0;padding:28px 0;border-top:1px solid var(--line)}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:24px 48px;margin-top:20px}.sharing{border-left:3px solid var(--accent);padding:20px 24px;background:#251f29}.sharing p,.support p{margin-top:10px}.sharing strong{color:var(--accent)}.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}.links a{border:1px solid var(--line);border-radius:6px;padding:9px 14px;text-decoration:none}.links a:hover{border-color:var(--accent)}summary{cursor:pointer;font-weight:700}#versions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:10px}#versions article>*{display:block}code,small{color:var(--sub)}footer{font-size:.88rem;border-top:1px solid var(--line);border-bottom:0}.version-note{margin-top:14px}
-.mobile-start{display:none}.tool,.guide{min-width:0}#patcher{scroll-margin-top:12px}
-@media(max-width:720px){
-  .layout,.twocol{grid-template-columns:minmax(0,1fr)}.layout{gap:10px}.hero{padding-top:24px}.tool{margin-bottom:10px}
-  header,main,footer{width:calc(100% - 32px)}header{padding:8px 0;gap:8px}
-  header>a,.mobile-start,li a,summary{display:inline-flex;align-items:center;min-height:44px}header select{min-height:44px}
-  .mobile-start{margin-top:12px;font-weight:700}li{padding-left:38px}.twocol{gap:16px}
-  summary{display:list-item;line-height:44px}.links a{min-height:44px}
-}</style></head><body>
-<header><a href="https://ggm-patcher.xuetao.host/github">Guitar Girl / GitHub ↗</a><select id="language" aria-label="Language / 语言"><option value="zh">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></header>
-<main><div class="hero"><h1>Guitar Girl<span>Fan Memorial Build</span></h1><p data-i18n="intro">这是玩家为《吉他少女》做的离线纪念版。补丁会把服务端一起装进游戏，往后即使没有网络，莉莉也能继续弹给你听。</p><a class="mobile-start" href="#patcher" data-i18n="jump">已有原包？前往选择文件 ↓</a></div>
-<div class="layout"><section class="guide"><h2 data-i18n="guide">从原版到纪念版</h2><ol>
+<meta name="theme-color" content="#100e17"><title>Guitar Girl Fan Memorial Build · Patcher</title>
+<style>
+:root{color-scheme:dark;--bg:#100e17;--panel:#191621;--bar:#231d2e;--line:#40354e;--ink:#f4eefa;--muted:#bfb2cc;--pink:#f5acce;--green:#8cdebd;--violet:#dbb6f7;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header,main,footer{width:min(1100px,94%);margin:auto}
+a{color:var(--pink);text-underline-offset:4px}a:hover{color:var(--green)}
+button,select,input{font:inherit}button,select,summary{cursor:pointer}
+:focus-visible,.drop:focus-within{outline:2px solid var(--green);outline-offset:3px}
+header,nav,.bar,.links,.row,.brand{display:flex;align-items:center;gap:16px}
+header{min-height:74px;justify-content:space-between}
+.brand{font:bold 19px var(--mono);color:var(--ink);text-decoration:none;gap:10px}
+.brand svg{color:var(--pink)}
+nav{margin-left:auto;font-size:14px}nav a{text-decoration:none;color:var(--muted);padding:10px 3px}
+nav a:hover,nav a[aria-current]{color:var(--pink);box-shadow:inset 0 -2px}
+select{background:var(--bg);border:1px solid var(--line);padding:7px 10px;color:var(--ink);min-height:42px;max-width:100%}
+main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:18px;align-items:start}
+section,details{background:var(--panel);border:1px solid var(--line);padding:22px;min-width:0;scroll-margin-top:12px}
+.tool{padding:0}.bar{background:var(--bar);padding:10px 18px;font:13px var(--mono);border-bottom:1px solid var(--line);gap:10px}
+.dots{color:var(--pink);letter-spacing:3px}.dots b{color:#f1c084}.dots i{color:var(--green);font-style:normal}
+#rev{margin-left:auto;color:var(--green)}
+.inner{padding:24px 26px 20px}
+h1,h2,h3,p{margin:0}h1{font:bold clamp(26px,3.5vw,41px)/1.14 var(--mono);letter-spacing:-.05em}
+h1 span{color:var(--pink)}h2{font-size:18px;line-height:1.45;margin-bottom:16px}h3{font-size:16px}
+p,li,footer{color:var(--muted);font-size:15px}p{margin:.55em 0}strong,li h3{color:var(--ink)}
+.tag,.field,.num,summary,code,small{font-family:var(--mono)}
+.tag,.num{font-size:13px;color:var(--violet);letter-spacing:.04em}.tag{margin-right:9px}
+.intro{margin:12px 0 22px;max-width:62ch}
+.field{display:block;font-weight:bold;margin:18px 0 9px}.num{margin-right:10px;color:var(--pink)}
+.drop{display:flex;align-items:center;gap:16px;position:relative;cursor:pointer;padding:16px;background:var(--bg);border:1px dashed #9978aa;overflow-wrap:anywhere}
+.drop:hover,.drop.over{border-color:var(--pink);background:#261e30}
+.drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.drop svg{flex:none;color:var(--pink)}#filename{display:block;font:14px/1.5 var(--mono);color:var(--muted)}
+progress{width:100%;height:5px;display:block;accent-color:var(--green);margin-top:6px;border:0;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--green)}
+.row{justify-content:space-between;margin-top:18px}.row label{margin:0}.row select{min-width:43%}
+#hint{font-size:14px;min-height:24px}#hint.warn{color:#f1c084}
+button,a.button{display:inline-flex;justify-content:center;align-items:center;font-weight:bold;min-height:46px;padding:10px 18px;background:var(--pink);color:var(--bg);border:1px solid transparent;text-decoration:none}
+button:disabled{background:#302838;color:#aea1bb;cursor:default}
+button:enabled:hover,a.button:hover{background:var(--green)}
+.actions{margin-top:20px}.actions button{width:100%}
+#status{padding:13px 24px;background:var(--bar);color:var(--green);font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+#status:before{content:'> ';color:var(--pink)}#status.error{color:#ffadad}
+#status.complete{display:flex;flex-direction:column;gap:14px}#status.complete:before{display:none}#status.complete p{color:var(--green);margin:0}
+ol{list-style:none;counter-reset:step;padding:0;margin:0}
+li{position:relative;padding-left:33px;counter-increment:step}
+li+li{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+li:before{content:counter(step,decimal-leading-zero);position:absolute;left:0;color:var(--pink);font: bold 15px/1.75 var(--mono)}
+li p{margin:.25em 0}li a{display:inline-block;padding:6px 0}
+aside{display:grid;gap:18px;grid-column:2;grid-row:1/4;min-width:0}
+.band,.sharing{grid-column:1}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.links{flex-wrap:wrap;gap:10px;margin-top:14px}.links a,nav .repo{padding:9px 13px;border:1px solid #705378;text-decoration:none;background:var(--bar);color:var(--pink)}
+.links a:hover,nav .repo:hover{border-color:var(--green);color:var(--green)}
+summary{font-weight:bold;color:var(--violet)}.version-note,small,footer p{font-size:13px}
+#versions article{display:grid;grid-template-columns:1fr auto;padding:9px 0;border-bottom:1px solid var(--line);font:14px/1.5 var(--mono)}
+small{grid-column:1/-1;color:var(--muted)}code{color:var(--green);overflow-wrap:anywhere}#hash{display:block;font-size:12px;margin-top:12px}
+footer{padding:17px 0 28px}footer a{float:right;margin-left:12px}
+@media(max-width:800px){
+header{flex-wrap:wrap;gap:4px;padding:12px 0}nav{order:3;width:100%;gap:14px;overflow-x:auto;white-space:nowrap}
+nav .repo{margin-left:auto;padding:8px}main,aside{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+aside{display:contents}.tool{order:0}.guide{order:1}.band{order:2}.sharing{order:3}.support{order:4}details{order:5}
+section,details,.inner{padding:18px}.tool{padding:0}#status{padding:12px 18px}
+.twocol{grid-template-columns:1fr;gap:10px}.links a,li a,summary{min-height:44px}
+select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
+}
+@media(max-width:500px){header,main,footer{width:calc(100% - 24px)}.row{display:block}.row select{width:100%;margin-top:8px}.brand{font-size:17px}.drop{padding:12px;gap:10px}h1 span{display:block;font-size:.8em;margin-top:4px}.links a{width:100%;text-align:center}nav{gap:10px;font-size:13px}nav a{min-height:44px}.dots{letter-spacing:1px}}
+</style></head><body>
+<header><a class="brand" href="#patcher"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 10v6m5-11v16m5-19v22m5-17v12m5-9v6"/></svg>Guitar Girl</a>
+<nav><a href="#patcher" data-i18n="navBuild"></a><a href="#guide" data-i18n="navGuide"></a><a href="#support" data-i18n="navHelp"></a><a class="repo" href="https://ggm-patcher.xuetao.host/github">GitHub ↗</a></nav><select id="language" aria-label="Language / 语言"><option value="zh">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></header>
+<main>
+<section class="tool" id="patcher">
+<div class="bar"><span class="dots" aria-hidden="true">●<b>●</b><i>●</i></span>lily@home ~/patcher <span id="rev">ANDROID</span></div>
+<div class="inner">
+<h1>Guitar Girl <span>Fan Memorial Build</span></h1>
+<p class="intro" data-i18n="intro"></p>
+<div class="field"><span class="num">01 /</span><span data-i18n="original"></span></div>
+<label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file"></label>
+<progress id="progress" max="1" value="0"></progress>
+<div class="row"><label class="field" for="abi"><span class="num">02 /</span><span data-i18n="architecture"></span></label>
+<select id="abi" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select></div>
+<p id="hint" aria-live="polite"></p>
+<div class="actions"><button id="upload" disabled></button></div></div>
+<div id="status" role="status"></div></section>
+<aside><section class="guide" id="guide"><h2><span class="tag">GUIDE /</span><span data-i18n="guide">从原版到纪念版</span></h2><ol>
 <li><h3 data-i18n="step1">准备原版 XAPK</h3><p data-i18n="get">需要 Android 最终版 Guitar Girl 8.0.0 的完整、未修改 XAPK。先找找自己的下载备份；也可以在 APKPure 等应用目录核对游戏名和版本。请使用你有权使用的副本。</p></li>
 <li><h3><a href="#patcher" data-i18n="step2">制作并下载</a></h3><p data-i18n="make">在本页选择原包。版本符合要求后，点「制作纪念版」，再点出现的下载按钮，把新的 XAPK 保存到手机。</p></li>
-<li><h3 data-i18n="step3">安装，回去听歌</h3><p data-i18n="install">用支持 XAPK 的安装器打开刚下载的纪念版文件，按 Android 提示完成安装。打开 Guitar Girl Fan Memorial Build，点启动，戴上耳机，玩得开心！</p><a href="https://f-droid.org/packages/app.pwhs.universalinstaller/" data-i18n="installer">开源安装器 · Universal Installer ↗</a></li></ol></section>
-<section class="tool" id="patcher"><h2 data-i18n="build">制作纪念版</h2><label class="drop" for="source"><strong data-i18n="choose">选择 Guitar Girl 8.0.0 XAPK</strong><span id="filename">尚未选择</span><input id="source" type="file"></label>
-<progress id="progress" max="1" value="0"></progress><div class="actions"><button id="upload" disabled>读取配置中……</button></div><div id="status" role="status"></div></section></div>
-<section class="band"><h2 data-i18n="features">回到游戏以后</h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section>
-<section class="sharing"><h2 data-i18n="share">把重逢留给想念她的人</h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版或补丁后的 XAPK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
-<section class="support" id="support"><h2 data-i18n="support">遇到问题了？</h2><p data-i18n="help">告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
-<details><summary data-i18n="tech">构建信息</summary><p class="version-note" data-i18n="versionsTitle"></p><div id="versions"></div><code id="hash"></code></details></main>
+<li><h3 data-i18n="step3">安装，回去听歌</h3><p data-i18n="install">用支持 XAPK 的安装器打开刚下载的纪念版文件，按 Android 提示完成安装。打开 Guitar Girl Fan Memorial Build，点启动，戴上耳机，玩得开心！</p><a href="https://f-droid.org/packages/app.pwhs.universalinstaller/" data-i18n="installer">开源安装器 · Universal Installer ↗</a></li></ol><p data-i18n="upgrade"></p></section> <details><summary data-i18n="tech">构建信息</summary><p class="version-note" data-i18n="versionsTitle"></p><div id="versions"></div><code id="hash"></code></details></aside>
+<section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section> <section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版或补丁后的 XAPK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section> <section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
+</main>
 <footer><p data-i18n="footer">本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。</p></footer>
 <script>
 const $=id=>document.getElementById(id), source=$('source'), status=$('status'), progress=$('progress');
@@ -308,16 +369,124 @@ function preferredLanguage(locales) {
   }
   return 'en';
 }
+const controls = {
+  "zh": {
+    "navBuild": "制作",
+    "navGuide": "安装指南",
+    "navHelp": "帮助",
+    "original": "原版安装包",
+    "architecture": "输出架构",
+    "standard": "标准 · 自动选择",
+    "v7": "仅 ARMv7 · 32 位",
+    "v8": "仅 ARM64 · 64 位",
+    "defaultHint": "通常无需修改。标准版让安装器选择适合设备的架构。只有明确需要指定架构时才更改。",
+    "hint7": "仅适用于支持 32 位应用的设备。如果 64 位启动闪退，可以尝试此版本。切换前请先导出存档。",
+    "hint8": "只包含 64 位组件。仅在确定设备和安装器需要 ARM64 时选择。切换前请先导出存档。",
+    "again": "重新制作",
+    "upgrade": "更新时请先导出存档，再用同一站点生成的包覆盖安装。请勿先卸载。"
+  },
+  "en": {
+    "navBuild": "Build",
+    "navGuide": "Install",
+    "navHelp": "Help",
+    "original": "Original package",
+    "architecture": "Architecture",
+    "standard": "Standard · Automatic",
+    "v7": "ARMv7 only · 32-bit",
+    "v8": "ARM64 only · 64-bit",
+    "defaultHint": "Leave this on Standard unless you know which architecture you need. Your installer will choose a compatible version.",
+    "hint7": "Try this if the 64-bit build crashes on start. Requires support for 32-bit apps. Export your saves before switching.",
+    "hint8": "Only for devices that support 64-bit ARM apps. Export your saves before switching.",
+    "again": "Build again",
+    "upgrade": "Updating? Export your saves and install over the existing app using the same site. Do not uninstall first."
+  },
+  "zh-Hant": {
+    "navBuild": "製作",
+    "navGuide": "安裝指南",
+    "navHelp": "協助",
+    "original": "原版安裝檔",
+    "architecture": "輸出架構",
+    "standard": "標準 · 自動選擇",
+    "v7": "僅 ARMv7 · 32 位元",
+    "v8": "僅 ARM64 · 64 位元",
+    "defaultHint": "通常不必更改。標準版會由安裝程式選擇適合裝置的架構。只有確定需要指定架構時才更改。",
+    "hint7": "若 64 位元版本啟動時閃退，可以試試這個版本。裝置須支援 32 位元應用程式。切換前請先匯出存檔。",
+    "hint8": "僅供支援 64 位元 ARM 的裝置使用。切換前請先匯出存檔。",
+    "again": "重新製作",
+    "upgrade": "更新前請先匯出存檔，再用同一網站製作的安裝檔覆蓋安裝。請勿先解除安裝。"
+  },
+  "ja": {
+    "navBuild": "作成",
+    "navGuide": "インストール",
+    "navHelp": "ヘルプ",
+    "original": "オリジナルのファイル",
+    "architecture": "対象アーキテクチャ",
+    "standard": "標準 · 自動選択",
+    "v7": "ARMv7 のみ · 32 ビット",
+    "v8": "ARM64 のみ · 64 ビット",
+    "defaultHint": "通常は「標準」のままで大丈夫です。インストーラーが端末に合うものを選びます。必要な形式が分かる場合のみ変更してください。",
+    "hint7": "64 ビット版が起動時に落ちる場合にお試しください。32 ビット対応端末が必要です。切り替える前にセーブをエクスポートしてください。",
+    "hint8": "64 ビット ARM 対応端末専用です。切り替える前にセーブをエクスポートしてください。",
+    "again": "もう一度作成",
+    "upgrade": "更新前にセーブをエクスポートし、同じサイトで作ったパッケージで上書きしてください。先に削除しないでください。"
+  },
+  "ko": {
+    "navBuild": "만들기",
+    "navGuide": "설치 안내",
+    "navHelp": "도움말",
+    "original": "원본 설치 파일",
+    "architecture": "아키텍처",
+    "standard": "표준 · 자동 선택",
+    "v7": "ARMv7 전용 · 32비트",
+    "v8": "ARM64 전용 · 64비트",
+    "defaultHint": "특정 아키텍처가 필요한 경우에만 변경하세요. 표준 모드에서는 설치 프로그램이 기기에 맞게 선택합니다.",
+    "hint7": "64비트 버전이 시작할 때 종료된다면 시도해 보세요. 32비트 앱을 지원하는 기기에서만 작동합니다. 변경 전에 저장 데이터를 내보내세요.",
+    "hint8": "64비트 ARM 기기 전용입니다. 변경 전에 저장 데이터를 내보내세요.",
+    "again": "다시 만들기",
+    "upgrade": "업데이트 전 저장 데이터를 내보내고 같은 사이트에서 만든 파일로 덮어 설치하세요. 기존 앱을 먼저 삭제하지 마세요."
+  }
+};
+const retryMode={en:'This build changed. Reload the page and select the architecture again.',zh:'站点已更新，请刷新页面并重新选择架构。','zh-Hant':'網站已更新，請重新整理並再次選擇架構。',ja:'ページを再読み込みして、アーキテクチャを選び直してください。',ko:'페이지를 새로 고친 후 아키텍처를 다시 선택하세요.'};
+for(const key of Object.keys(controls))controls[key].retryMode=retryMode[key];
+for(const [key,labels] of Object.entries(controls))Object.assign(messages[key],labels);
 language = preferredLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
 try {
   const saved = localStorage.getItem('ggfm.language');
   if (Object.hasOwn(messages, saved)) language = saved;
 } catch {}
 function t(key,args={}){return (messages[language][key]||messages.en[key]||key).replace(/\{(\w+)\}/g,(_,name)=>String(args[name]??''))}
-function show(key,args={}){statusKey=key;statusArgs=args;completed=null;status.className='';status.textContent=t(key,args)}
+function show(key,args={}){statusKey=key;statusArgs=args;completed=null;status.className=['failed','loadFailed','mismatch'].includes(key)?'error':'';status.textContent=t(key,args)}
 function renderVersions(){const cards=['server','patch','patcher'].map(key=>{const card=document.createElement('article'),name=document.createElement('strong'),hash=document.createElement('code'),date=document.createElement('small');name.textContent=key==='server'?'Built-in Server':key==='patch'?'Patch':'Patcher';const value=health?.components?.[key];const commit=/^[0-9a-f]{40}$/i.test(value?.commit||'')?value.commit:'';hash.textContent=commit?commit.slice(0,7):t(health?'unknownVersion':'versionsPending');hash.title=commit;const parsed=value?.sourceUpdatedAt?new Date(value.sourceUpdatedAt):null;date.textContent=parsed&&!Number.isNaN(parsed.valueOf())?parsed.toISOString().replace('T',' ').replace('.000Z',' UTC'):t('unknownVersion');card.replaceChildren(name,hash,date);return card});$('versions').replaceChildren(...cards)}
-function renderLanguage(){document.documentElement.lang=language==='zh'?'zh-Hans':language;$('language').value=language;$('language').setAttribute('aria-label', {zh:'语言','zh-Hant':'語言',ja:'言語',ko:'언어',en:'Language'}[language]);document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));if(!file)$('filename').textContent=t('none');$('upload').textContent=t(health?(health.prebuiltEnabled?'verifyButton':'uploadButton'):'loading');progress.setAttribute('aria-label',t('progress'));renderVersions();if(completed)download(completed);else status.textContent=t(statusKey,statusArgs)}
+function renderLanguage(){document.documentElement.lang=language==='zh'?'zh-Hans':language;$('language').value=language;$('language').setAttribute('aria-label', {zh:'语言','zh-Hant':'語言',ja:'言語',ko:'언어',en:'Language'}[language]);document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));if(!file)$('filename').textContent=t('none');$('upload').textContent=t(health?(health.prebuiltEnabled?'verifyButton':'uploadButton'):'loading');progress.setAttribute('aria-label',t('progress'));renderVersions();renderMode();if(completed)download(completed);else status.textContent=t(statusKey,statusArgs)}
 $('language').onchange=()=>{language=$('language').value;try{localStorage.setItem('ggfm.language',language)}catch{}renderLanguage()};
+function renderMode(){
+  const mode=$('abi').value||'standard';
+  $('hint').className=mode==='standard'?'':'warn';
+  $('hint').textContent=t(mode==='armeabi-v7a'?'hint7':mode==='arm64-v8a'?'hint8':'defaultHint');
+  const code=health?.androidVersion?.versionCode;
+  $('rev').textContent=code?'ANDROID / '+code:'ANDROID';
+  if(completed)$('upload').textContent=t('again');
+}
+$('abi').onchange=()=>{
+  if(completed){show(health.prebuiltEnabled?'matchedCache':'matchedUpload');renderLanguage()}
+  renderMode();
+};
+function markPage(){
+  for(const link of document.querySelectorAll('nav a[href^="#"]')){
+    if(link.hash===(location.hash||'#patcher'))link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+if(typeof window!=='undefined'){
+  markPage();window.addEventListener('hashchange',markPage);
+  const drop=$('drop');
+  for(const name of ['dragover','dragleave','drop'])drop.addEventListener(name,e=>{
+    e.preventDefault();drop.classList.toggle('over',name==='dragover');
+    if(name==='drop'&&!busy&&e.dataTransfer.files.length===1){
+      source.files=e.dataTransfer.files;source.onchange();
+    }
+  });
+}
 renderLanguage();
 // Register early, while the user selects and verifies their source. A normal
 // navigation still downloads directly if the browser does not support workers.
@@ -328,18 +497,101 @@ class SHA256{constructor(){this.h=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef
 SHA256.k=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
 async function hashFile(f,generation){const s=new SHA256(),size=4*1024*1024;for(let o=0;o<f.size;o+=size){if(generation!==selection)throw Error('selection changed');s.update(new Uint8Array(await f.slice(o,o+size).arrayBuffer()));progress.value=Math.min(1,(o+size)/f.size);await new Promise(requestAnimationFrame)}return s.hex()}
 function enable(ok){$('upload').disabled=!ok||busy||!health}
-source.onchange=async()=>{const generation=++selection;file=source.files[0];digest='';enable(false);$('hash').textContent='';if(!file){show('loadingStatus');renderLanguage();return}const selected=file;$('filename').textContent=selected.name;progress.value=0;show('hashing');try{if(selected.size>768*1024*1024)throw Error(t('large'));await ready;const calculated=await hashFile(selected,generation);if(generation!==selection)return;digest=calculated;$('hash').textContent=digest;const ok=digest===health.sourceSha256.toUpperCase();show(ok?(health.prebuiltEnabled?'matchedCache':'matchedUpload'):'mismatch');enable(ok)}catch(e){if(generation===selection)show('failed',{error:e.message})}};
-async function json(url,opt){const r=await fetch(url,opt),b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
-function download(result){completed=result;const message=document.createElement('p');message.textContent=t('done');const a=document.createElement('a');a.href=`/api/v1/download/${encodeURIComponent(result.downloadToken)}`;a.className='button';a.textContent=t('download');status.className='complete';status.replaceChildren(message,a)}
-async function prepareDownload(result) {
-  if (result.transferSupported) {
-    result = await json('/api/v1/download/' + encodeURIComponent(result.downloadToken), {method:'POST', cache:'no-store', redirect:'error'});
+source.onchange=async()=>{
+  const generation=++selection;
+  file=source.files[0];
+  digest='';
+  completed=null;
+  enable(false);
+  $('hash').textContent='';
+  progress.value=0;
+  renderLanguage();
+  if(!file){
+    if(health)show('supported',{version:health.sourceVersion,hash:health.sourceSha256});
+    return;
   }
+  const selected=file;
+  $('filename').textContent=selected.name;
+  show('hashing');
+  try {
+    if(selected.size>768*1024*1024)throw Error(t('large'));
+    await ready;
+    const calculated=await hashFile(selected,generation);
+    if(generation!==selection)return;
+    digest=calculated;
+    $('hash').textContent=digest;
+    const ok=digest===health.sourceSha256.toUpperCase();
+    show(ok?(health.prebuiltEnabled?'matchedCache':'matchedUpload'):'mismatch');
+    enable(ok);
+  } catch(e) {
+    if(generation===selection)show('failed',{error:e.message});
+  }
+};
+async function json(url,opt){const r=await fetch(url,opt),b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
+function download(result){completed=result;const message=document.createElement('p');message.textContent=t('done');const a=document.createElement('a');a.href=`/api/v1/download/${encodeURIComponent(result.downloadToken)}`;a.className='button';a.textContent=t('download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'');status.className='complete';status.replaceChildren(message,a);renderMode()}
+async function prepareDownload(result) {
+  const mode = $('abi').value || 'standard';
+  const query = mode === 'standard' ? '' : '?abi=' + encodeURIComponent(mode);
+  if (result.transferSupported) {
+    result = await json('/api/v1/download/' + encodeURIComponent(result.downloadToken) + query, {
+      method:'POST', cache:'no-store', redirect:'error'
+    });
+  }
+  // A draining older worker may not understand ABI selection.
+  if (mode !== 'standard' && result.abi !== mode) throw Error(t('retryMode'));
   download(result);
 }
 function b64(bytes){let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
-$('upload').onclick=async()=>{if(busy||!file||!health||digest!==health.sourceSha256.toUpperCase())return;busy=true;source.disabled=true;enable(false);try{if(health.prebuiltEnabled){show('verifying');const c=await json('/api/v1/prebuilt/challenge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceSha256:digest})});if(Number(c.sourceSize)!==file.size||!Array.isArray(c.offsets)||c.offsets.length>16||c.chunkSize>1048576||c.chunkSize<4096)throw Error(t('badChallenge'));const chunks=[];for(const offset of c.offsets){if(!Number.isSafeInteger(offset)||offset<0||offset+c.chunkSize>file.size)throw Error(t('badRange'));chunks.push(b64(new Uint8Array(await file.slice(offset,offset+c.chunkSize).arrayBuffer())))}await prepareDownload(await json('/api/v1/prebuilt/prove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proof:{nonce:c.nonce,chunksBase64:chunks}})}))}else{show('uploading');await prepareDownload(await json('/api/v1/patch',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file}))}}catch(e){show('failed',{error:e.message})}finally{busy=false;source.disabled=false;enable(true)}};
-const ready=json('/healthz').then(h=>{health=h;if(!file)show('supported',{version:h.sourceVersion,hash:h.sourceSha256});renderLanguage();return h});
+async function proveSource(){
+  const post=(path,body)=>json('/api/v1/prebuilt/'+path,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const c=await post('challenge',{sourceSha256:digest});
+  if(Number(c.sourceSize)!==file.size || !Array.isArray(c.offsets) || c.offsets.length>16 ||
+     !Number.isSafeInteger(c.chunkSize) || c.chunkSize>1048576 || c.chunkSize<4096)
+    throw Error(t('badChallenge'));
+  const chunks=[];
+  for(const offset of c.offsets){
+    if(!Number.isSafeInteger(offset)||offset<0||offset+c.chunkSize>file.size)
+      throw Error(t('badRange'));
+    chunks.push(b64(new Uint8Array(await file.slice(offset,offset+c.chunkSize).arrayBuffer())));
+  }
+  return post('prove',{proof:{nonce:c.nonce,chunksBase64:chunks}});
+}
+$('upload').onclick=async()=>{
+  if(busy||!file||!health||digest!==health.sourceSha256.toUpperCase())return;
+  busy=true;
+  source.disabled=true;
+  $('abi').disabled=true;
+  enable(false);
+  progress.removeAttribute('value');
+  show(health.prebuiltEnabled?'verifying':'uploading');
+  try {
+    const result=health.prebuiltEnabled ? await proveSource() : await json('/api/v1/patch',{
+      method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file
+    });
+    await prepareDownload(result);
+  } catch(e) {
+    show('failed',{error:e.message});
+  } finally {
+    busy=false;
+    source.disabled=false;
+    $('abi').disabled=false;
+    progress.value=1;
+    enable(true);
+    renderLanguage();
+    if(completed)status.querySelector('a').focus({preventScroll:false});
+  }
+};
+const ready=json('/healthz').then(h=>{
+  health=h;
+  for(const option of $('abi').options||[]){
+    if(option.value!=='standard')option.disabled=!h.androidAbis?.includes(option.value);
+  }
+  if(!file)show('supported',{version:h.sourceVersion,hash:h.sourceSha256});
+  renderLanguage();
+  return h;
+});
 ready.catch(e=>{show('loadFailed',{error:e.message});enable(false)});
 </script>
 </body></html>

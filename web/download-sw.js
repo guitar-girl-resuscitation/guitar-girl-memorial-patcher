@@ -57,7 +57,7 @@ async function download(url, signal) {
   });
   return new Response(body, {headers:{
     'Content-Type':'application/octet-stream', 'Content-Length':String(m.size),
-    'Content-Disposition':'attachment; filename=Guitar-Girl-Fan-Memorial-Build-' + m.versionCode + '.xapk',
+    'Content-Disposition':'attachment; filename=Guitar-Girl-Fan-Memorial-Build-' + m.versionCode + (['-armeabi-v7a','-arm64-v8a'].includes(m.suffix) ? m.suffix : '') + '.xapk',
     'Cache-Control':'private, no-store'
   }});
 }
