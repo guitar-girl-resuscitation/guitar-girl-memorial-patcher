@@ -2,10 +2,10 @@
   "schema": 1,
   "repository": "guitar-girl-resuscitation/guitar-girl-memorial-patch",
   "commit": "80b68937280ceaa8eaedec97b3ce379d94104101",
-  "releaseId": 470549328,
-  "assetId": 837701176,
-  "archiveSha256": "CBB5A674B4FBB8643794FED9F1FE756137FFD6CFE35E1AB3426C1CAB1044C0BD",
-  "serverCommit": "ad7a10ec088fbf926793666a7f83a27738c0a96d",
+  "releaseId": 479703451,
+  "assetId": 871187724,
+  "archiveSha256": "668FA610A7EB0619FE4B91B24D95A099D76804D5BA40DDED19FFE6246D97F8F1",
+  "serverCommit": "407737b552efa33cc64d230e246cfd258d5d6b6e",
   "patchUpdatedAt": "2026-12-05T18:06:01Z",
-  "serverUpdatedAt": "2026-12-05T18:01:21Z"
+  "serverUpdatedAt": "2026-12-12T17:54:39Z"
 }
