@@ -48,7 +48,7 @@ await vm.runInContext('prepareDownload({downloadToken:"one-use-token",transferSu
 assert.equal(en.nodes.get('status').className,'complete');
 assert.equal(en.nodes.get('status').children.length,2);
 const url=en.nodes.get('status').children[1].href;
-assert.equal(url,'/api/v1/download/transfer-link');
+assert.equal(url,'/api/v1/download/transfer-link?ggfm-apk=1');
 en.nodes.get('language').value='zh';en.nodes.get('language').onchange();
 assert.equal(en.storage.value,'zh');
 assert.equal(en.document.documentElement.lang,'zh-Hans');

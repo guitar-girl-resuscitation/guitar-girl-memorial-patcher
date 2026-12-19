@@ -14,6 +14,7 @@ const edge = new Map();
 let reads = 0;
 async function fetch(url) {
   if (url instanceof URL) {
+    assert.equal(url.search,'?ggfm-manifest=1');
     if (!tickets.delete(url.pathname.split('/').pop())) return new Response(null,{status:404});
     return Response.json(manifest);
   }
@@ -25,10 +26,18 @@ async function fetch(url) {
   }
   return new Response(edge.get(url));
 }
-const env = vm.createContext({self:{addEventListener(){}}, crypto, fetch, URL, Response, Uint8Array,
+const handlers = {};
+const env = vm.createContext({self:{location:{origin:'https://example.com'},addEventListener(name,fn){handlers[name]=fn;}}, crypto, fetch, URL, Response, Uint8Array,
   DataView, ReadableStream, AbortController, setTimeout});
 vm.runInContext(readFileSync(new URL('../web/download-sw.js',import.meta.url),'utf8'),env);
-function redeem(t){return env.download(new URL('https://example.com/api/v1/download/'+t),new AbortController().signal);}
+function redeem(t,query='?ggfm-apk=1'){
+  let stream;
+  handlers.fetch({request:{url:'https://example.com/api/v1/download/'+t+query,method:'GET',
+    signal:new AbortController().signal},respondWith(response){stream=response;}});
+  return stream;
+}
+assert.equal(redeem('fresh',''),undefined);
+assert.equal(redeem('fresh','?ggfm-manifest=1'),undefined);
 for (const t of ['fresh','second']) {
   const response = await redeem(t);
   assert.match(response.headers.get('content-disposition'),/800041\.apk/);

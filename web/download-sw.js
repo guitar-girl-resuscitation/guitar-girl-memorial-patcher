@@ -4,7 +4,7 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method === 'GET' && url.origin === self.location.origin &&
-      /^\/api\/v1\/download\/[A-Za-z0-9._-]+$/.test(url.pathname) && !url.search) {
+      /^\/api\/v1\/download\/[A-Za-z0-9._-]+$/.test(url.pathname) && url.search === '?ggfm-apk=1') {
     event.respondWith(download(url, event.request.signal));
   }
 });

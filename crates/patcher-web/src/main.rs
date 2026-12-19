@@ -467,7 +467,7 @@ async fn update_info(State(state): State<AppState>) -> Json<serde_json::Value> {
 
 async fn index(State(state): State<AppState>, uri: axum::http::Uri) -> Response {
     match uri.query() {
-        Some("ggfm-sw=1") => return ([
+        Some("ggfm-sw=1" | "ggfm-sw=2") => return ([
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
             (header::CACHE_CONTROL, "no-store"),
         ], include_str!("../../../web/download-sw.js")).into_response(),
