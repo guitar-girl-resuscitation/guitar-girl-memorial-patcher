@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
+assert.doesNotMatch(html,/universalinstaller|XAPK installer|安装器|安裝程式/i);
+assert.equal((html.match(/"download": "[^"]*(?<!X)APK/g)||[]).length,5);
 // XAPK can be ZIP, octet-stream, or unknown to Android's document provider.
 // An accept filter can hide valid files before our content hash check runs.
 const fileInput=html.match(/<input\b[^>]*\bid="source"[^>]*>/)[0];

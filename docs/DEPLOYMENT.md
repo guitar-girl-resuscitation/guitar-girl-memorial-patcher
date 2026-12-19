@@ -71,7 +71,7 @@ Nightly label cannot accidentally reuse an older build.
    then run `ggfm-patcher-web`. A bad dependency fails before the port opens.
 5. Place an optional verified original at `prebuilt.operatorSourceXapk` and
    restart. Otherwise omit `prebuilt` or leave that path absent. Neither the
-   source nor a prepatched XAPK is supplied by this project.
+   source nor a prepatched APK is supplied by this project.
 
 The service listens only on loopback. Public ingress is Cloudflare Tunnel only;
 follow PUBLIC_DEPLOYMENT.md for cache rules, visitor identity and the important
@@ -196,9 +196,9 @@ The patch pipeline itself is deterministic and never silently selects a phone.
 Installation is an explicit release-gate action requiring a serial:
 
 ```text
-python tools/smoke-test-android.py output.xapk --serial emulator-5554
+python tools/smoke-test-android.py output.apk --serial emulator-5554
 ```
 
-The script installs all splits together, verifies the memorial package path,
+The script installs one APK, verifies the memorial package path,
 launches it, and checks that the process remains alive. It does not uninstall
 the official game or erase application data.

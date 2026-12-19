@@ -71,7 +71,7 @@ pub fn manifest(path: &Path, length: u64, version: u32, suffix: &str) -> Result<
 pub async fn part(root: PathBuf, query: &str) -> Result<Response, WebError> {
     let missing = || WebError(StatusCode::NOT_FOUND, "unknown artifact part".into());
     let (cache, generation, index) = part_id(query).ok_or_else(missing)?;
-    let path = root.join(format!("{cache}.xapk"));
+    let path = root.join(format!("{cache}.apk"));
     let generation = generation.to_owned();
     static ENCRYPTIONS: Semaphore = Semaphore::const_new(2);
     let permit = ENCRYPTIONS.acquire().await.map_err(internal)?;

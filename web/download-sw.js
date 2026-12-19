@@ -56,8 +56,8 @@ async function download(url, signal) {
     cancel() { abort.abort(); }
   });
   return new Response(body, {headers:{
-    'Content-Type':'application/octet-stream', 'Content-Length':String(m.size),
-    'Content-Disposition':'attachment; filename=Guitar-Girl-Fan-Memorial-Build-' + m.versionCode + (['-armeabi-v7a','-arm64-v8a'].includes(m.suffix) ? m.suffix : '') + '.xapk',
+    'Content-Type':'application/vnd.android.package-archive', 'Content-Length':String(m.size),
+    'Content-Disposition':'attachment; filename=Guitar-Girl-Fan-Memorial-Build-' + m.versionCode + (['-armeabi-v7a','-arm64-v8a'].includes(m.suffix) ? m.suffix : '') + '.apk',
     'Cache-Control':'private, no-store'
   }});
 }

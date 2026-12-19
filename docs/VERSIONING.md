@@ -40,8 +40,8 @@ Alternatively, unnumbered binaries accept `patch --revision N` or web config
 development version installed over production can block subsequent updates.
 Changing runtime environment variables cannot relabel a numbered binary.
 
-To update installed games, preserve package ID and signing key and install all
-splits together. A higher versionCode permits a normal update without an
+To update installed games, preserve package ID and signing key and install the
+new APK over the existing app. A higher versionCode permits a normal update without an
 uninstall/data wipe; database compatibility remains Server's responsibility.
 Patch deliberately keeps the legacy managed version at `8.0.0`: the original
 client parses it numerically after removing dots. Android's human-readable
@@ -74,7 +74,7 @@ Release 清单/说明均能查看版本。发布前校验编号与流水线一�
 独立包名和签名，避免过高测试版本阻止正式更新。运行时改环境变量不能改变
 已编号二进制的版本。
 
-覆盖安装要保留包名、签名，并同时安装全部 split；不需要先卸载或清数据。
+覆盖安装要保留包名、签名，并直接安装新 APK；不需要先卸载或清数据。
 数据库兼容由 Server 单独负责。游戏内部的兼容版本仍为 `8.0.0`，不让带后缀
 的 Android 显示版本进入原客户端的整数解析逻辑。
 

@@ -14,6 +14,8 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 use crate::{CompatibilityManifest, Limits, PatchPlan, VerifiedPackage, sha256_file, verify_xapk};
 
+#[path = "standalone.rs"]
+mod standalone;
 #[path = "pipeline_supplement.rs"]
 mod supplement;
 pub use supplement::NativeSupplement;
@@ -115,6 +117,7 @@ impl Pipeline {
         if output.exists() {
             return Err(PipelineError::OutputExists(output.to_owned()));
         }
+        let standalone = output.extension().is_some_and(|s| s.eq_ignore_ascii_case("apk"));
         self.validate_artifacts()?;
         for path in [&self.artifacts.bootstrap_so, &self.artifacts.dobby_so, &self.artifacts.server_so] {
             validate_elf_abi(path, manifest.source.abi)?;
@@ -200,6 +203,11 @@ impl Pipeline {
                 transform_args.push("--base".into());
             }
             run_checked(&self.tools.python, &transform_args, self.tool_timeout())?;
+            if standalone && split.name == base_name {
+                run_checked(&self.tools.python, &[
+                    "-c".into(), include_str!("standalone.py").into(), decoded_manifest.clone().into_os_string(),
+                ], self.tool_timeout())?;
+            }
             validate_transformed_manifest(
                 &decoded_manifest,
                 &plan.application_id,
@@ -407,69 +415,24 @@ impl Pipeline {
         }
         enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
 
+        if standalone {
+            let unsigned = unsigned_dir.join("standalone.apk");
+            standalone::merge(&rebuilt, base_name, &unsigned, None)?;
+            let signed = signed_dir.join("standalone.apk");
+            self.sign(&unsigned, &signed, plan, version_code, &version_name, true)?;
+            let mut abis = Vec::new();
+            if rebuilt.contains_key("config.arm64_v8a.apk") { abis.push("arm64-v8a"); }
+            if rebuilt.contains_key("config.armeabi_v7a.apk") { abis.push("armeabi-v7a"); }
+            standalone::check(&signed, &abis)?;
+            let table = zip_member_sha256(&signed, "assets/AssetBundles/Android/table/table_db.ab")?;
+            if !table.eq_ignore_ascii_case(&transformed_table_bundle_sha256) {
+                return Err(PipelineError::OutputValidation("merged master bundle differs".into()));
+            }
+            enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
+            return publish_noclobber(&signed, output);
+        }
         for (name, unsigned) in &rebuilt {
-            let aligned = signed_dir.join(format!("{name}.aligned"));
-            run_checked(
-                &self.tools.zipalign,
-                &[
-                    "-p".into(),
-                    "-f".into(),
-                    "4".into(),
-                    unsigned.as_os_str().into(),
-                    aligned.as_os_str().into(),
-                ],
-                self.tool_timeout(),
-            )?;
-            let signed = signed_dir.join(name);
-            let mut arguments = vec![
-                "sign".into(),
-                "--ks".into(),
-                self.signing.keystore.as_os_str().into(),
-                "--ks-key-alias".into(),
-                self.signing.alias.clone().into(),
-                "--ks-pass".into(),
-                format!("env:{}", self.signing.store_password_env).into(),
-                "--out".into(),
-                signed.as_os_str().into(),
-            ];
-            if let Some(variable) = &self.signing.key_password_env {
-                arguments.extend(["--key-pass".into(), format!("env:{variable}").into()]);
-            }
-            arguments.push(aligned.as_os_str().into());
-            run_checked(&self.tools.apksigner, &arguments, self.tool_timeout())?;
-            run_checked(
-                &self.tools.apksigner,
-                &[
-                    "verify".into(),
-                    "--verbose".into(),
-                    "--print-certs".into(),
-                    signed.as_os_str().into(),
-                ],
-                self.tool_timeout(),
-            )?;
-            let actual_fingerprint =
-                apk_signer_fingerprint(&self.tools.apksigner, &signed, self.tool_timeout())?;
-            if normalize_fingerprint(&actual_fingerprint)
-                != normalize_fingerprint(&plan.signer_fingerprint)
-            {
-                return Err(PipelineError::OutputValidation(format!(
-                    "split {name} signer SHA-256 is {actual_fingerprint}, expected {}",
-                    plan.signer_fingerprint
-                )));
-            }
-            validate_signed_manifest(
-                &self.tools.aapt2,
-                &signed,
-                SignedManifestExpectation {
-                    application_id: &plan.application_id,
-                    retired_application_id: "com.neowiz.game.guitargirl",
-                    version_code,
-                    version_name: &version_name,
-                    base: name == base_name,
-                    label: &plan.application_label,
-                },
-                self.tool_timeout(),
-            )?;
+            self.sign(unsigned, &signed_dir.join(name), plan, version_code, &version_name, name == base_name)?;
             enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
         }
 
@@ -506,6 +469,86 @@ impl Pipeline {
         enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
         publish_noclobber(&staged_output, output)?;
         let _keep_alive_until_success: &TempDir = &workspace;
+        Ok(())
+    }
+
+    pub fn apk_variant(&self, source: &Path, output: &Path, abi: &str, plan: &PatchPlan, revision: u32) -> Result<(), PipelineError> {
+        if !matches!(abi, "arm64-v8a" | "armeabi-v7a") {
+            return Err(PipelineError::OutputValidation("unknown ABI".into()));
+        }
+        let version = crate::AndroidVersion::deployment(revision, plan.deployment_revision)?;
+        let temp = tempfile::tempdir_in(&self.work_root)?;
+        let filtered = temp.path().join("filtered.apk");
+        standalone::merge(&BTreeMap::from([("base".into(), source.to_owned())]), "base", &filtered, Some(abi))?;
+        let signed = temp.path().join("single.apk");
+        self.sign(&filtered, &signed, plan, i64::from(version.version_code), &version.version_name, true)?;
+        standalone::check(&signed, &[abi])?;
+        publish_noclobber(&signed, output)
+    }
+
+    fn sign(&self, unsigned: &Path, signed: &Path, plan: &PatchPlan,
+            version_code: i64, version_name: &str, base: bool) -> Result<(), PipelineError> {
+        let aligned = signed.with_extension("aligned");
+        run_checked(
+            &self.tools.zipalign,
+            &[
+                "-P".into(), "16".into(),
+                "-f".into(),
+                "4".into(),
+                unsigned.as_os_str().into(),
+                aligned.as_os_str().into(),
+            ],
+            self.tool_timeout(),
+        )?;
+        let mut arguments = vec![
+            "sign".into(),
+            "--ks".into(),
+            self.signing.keystore.as_os_str().into(),
+            "--ks-key-alias".into(),
+            self.signing.alias.clone().into(),
+            "--ks-pass".into(),
+            format!("env:{}", self.signing.store_password_env).into(),
+            "--out".into(),
+            signed.as_os_str().into(),
+        ];
+        if let Some(variable) = &self.signing.key_password_env {
+            arguments.extend(["--key-pass".into(), format!("env:{variable}").into()]);
+        }
+        arguments.push(aligned.as_os_str().into());
+        run_checked(&self.tools.apksigner, &arguments, self.tool_timeout())?;
+        run_checked(
+            &self.tools.apksigner,
+            &[
+                "verify".into(),
+                "--verbose".into(),
+                "--print-certs".into(),
+                signed.as_os_str().into(),
+            ],
+            self.tool_timeout(),
+        )?;
+        let actual_fingerprint =
+            apk_signer_fingerprint(&self.tools.apksigner, signed, self.tool_timeout())?;
+        if normalize_fingerprint(&actual_fingerprint)
+            != normalize_fingerprint(&plan.signer_fingerprint)
+        {
+            return Err(PipelineError::OutputValidation(format!(
+                "APK signer SHA-256 is {actual_fingerprint}, expected {}",
+                plan.signer_fingerprint
+            )));
+        }
+        validate_signed_manifest(
+            &self.tools.aapt2,
+            signed,
+            SignedManifestExpectation {
+                application_id: &plan.application_id,
+                retired_application_id: "com.neowiz.game.guitargirl",
+                version_code,
+                version_name,
+                base,
+                label: &plan.application_label,
+            },
+            self.tool_timeout(),
+        )?;
         Ok(())
     }
 
@@ -1214,6 +1257,10 @@ fn validate_signed_manifest(
         )));
     }
     if base {
+        if matches!(apk.file_name().and_then(|s|s.to_str()),Some("standalone.apk" | "single.apk"))
+            && ["isSplitRequired(", "requiredSplitTypes(", "com.android.vending.splits"].iter().any(|key| dump.contains(key)) {
+            return Err(PipelineError::OutputValidation("standalone APK still requires splits".into()));
+        }
         for expected in [
             format!("label(0x01010001)=\"{label}\""),
             "org.guitargirlresuscitation.memorial.MemorialBootstrapProvider".to_owned(),

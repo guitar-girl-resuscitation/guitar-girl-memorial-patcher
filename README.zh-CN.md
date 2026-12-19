@@ -29,7 +29,7 @@ Linux / Docker 部署通过独立入口自动更新 worker 和已编译的 Patch
 1. 准备你有权使用的受支持原包。目前仅支持 **8.0.0 / Android ARM64**，必须匹配下方 SHA-256。
 2. 使用可信部署或自行部署网站，选择原 XAPK，浏览器先在本地计算哈希。
 3. 完整上传模式会上传原包并等待补丁；部署者预置模式通过随机文件分块持有校验后，直接下载缓存成品，不必上传整个原包。
-4. 使用支持 split 安装包的安装器安装输出 XAPK。所有 split 必须一起安装，不能只装 base APK。
+4. 打开下载的 APK，按 Android 提示安装。更新时请用同一站点制作，直接覆盖安装，保留原有存档。
 5. 打开 **Guitar Girl Fan Memorial Build**，启动本机运行时即可游玩，不需要 Root、LSPosed 或另行部署游戏服务器。
 
 ```text
@@ -49,13 +49,13 @@ E395AD8A0BF09EA9425D7751388D61C31E9B63411640A716432AC97940BB9FAC
   → 私有目录提取并生成 master.sqlite
   → 校验后执行 Patch 变换、注入预编译 Server 与运行时
   → 重写包名、显示名和 split 元数据
-  → zipalign，全部 split 使用同一证书签名
-  → 验证最终 XAPK 并提供下载
+  → 合并资源和原生库，进行 16 KB 对齐并签名
+  → 验证最终 APK 并提供下载
 ```
 
 Rust workspace 分为 `patcher-core`、CLI 和网页服务。`patch/` 是固定提交的 Git 子模块，不复制维护另一份 Patch。Server 通过 ABI 和 SHA-256 选择预编译产物，不为每个访客现场编译。
 
-校验包含归档路径穿越/大小限制、相关二进制和数据指纹、变换前置条件、应用身份、policy 一致性及 split 签名。任何前置条件失败都会停止。
+校验包含归档路径穿越/大小限制、相关二进制和数据指纹、变换前置条件、应用身份、policy 一致性及 APK 签名。任何前置条件失败都会停止。
 
 ## 构建和 CLI 基础用法
 
@@ -153,7 +153,7 @@ export RUST_LOG=info
 
 - 按 IP 限制请求、API、上传和下载，并限制全局/单 IP 同时处理数。
 - 十分钟内 8 次符合条件的失败会触发十五分钟的进程内封禁。这不是 OS Fail2ban，也不会修改 Cloudflare 账号防火墙规则；重启会清除内存封禁状态。
-- 在整站缓存绕过规则之后，仅为 `/?ggfm-part=…` 加密分片添加 **允许缓存** 规则。缓存键保留完整查询字符串，200 响应的边缘 TTL 可设为 7 天，其他状态不存储。浏览器通过已授权的下载链接取得密钥，逐片解密并保存带版本号的 XAPK。普通 API、凭证、密钥和完整明文包仍绕过缓存。无需 Cloudflare Workers。[规则表达式与验证](docs/PUBLIC_DEPLOYMENT.md#cloudflare-dashboard-rules)
+- 在整站缓存绕过规则之后，仅为 `/?ggfm-part=…` 加密分片添加 **允许缓存** 规则。缓存键保留完整查询字符串，200 响应的边缘 TTL 可设为 7 天，其他状态不存储。浏览器通过已授权的下载链接取得密钥，逐片解密并保存带版本号的 APK。普通 API、凭证、密钥和完整明文包仍绕过缓存。无需 Cloudflare Workers。[规则表达式与验证](docs/PUBLIC_DEPLOYMENT.md#cloudflare-dashboard-rules)
 - 重型 worker 固定一个，忙时新上传返回 HTTP 503。
 - 上传最大 768 MiB，总超时十分钟，空闲超时三十秒。
 - 归档最多 64 项、展开上限 1.5 GiB；单请求工作目录配额 6 GiB；外部工具超时十五分钟。
@@ -183,7 +183,7 @@ Android 版本绑定发布构建：第 N 次 workflow 运行生成 `versionCode 
 - HTTP 413 或代理超时：检查 Cloudflare 限制，必要时使用预置模式。
 - 安装冲突：检查包名、证书，不要首先尝试删除存档。
 
-显式选定测试设备后，可运行 `python tools/smoke-test-android.py output.xapk --serial YOUR_ADB_SERIAL` 安装全部 split 并检查进程存活。这不能代替完整的游戏内验收。
+显式选定测试设备后，可运行 `python tools/smoke-test-android.py output.apk --serial YOUR_ADB_SERIAL` 安装单个 APK 并检查进程存活。这不能代替完整的游戏内验收。
 
 ## 项目边界、贡献与许可
 

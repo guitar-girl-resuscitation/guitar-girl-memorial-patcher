@@ -31,7 +31,8 @@ vm.runInContext(readFileSync(new URL('../web/download-sw.js',import.meta.url),'u
 function redeem(t){return env.download(new URL('https://example.com/api/v1/download/'+t),new AbortController().signal);}
 for (const t of ['fresh','second']) {
   const response = await redeem(t);
-  assert.match(response.headers.get('content-disposition'),/800041\.xapk/);
+  assert.match(response.headers.get('content-disposition'),/800041\.apk/);
+  assert.equal(response.headers.get('content-type'),'application/vnd.android.package-archive');
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.concat(pieces));
   assert.equal(reads,2);
 }
@@ -40,13 +41,13 @@ for (const suffix of ['-armeabi-v7a','-arm64-v8a']) {
   manifest.suffix=suffix;
   tickets.add('variant');
   const response=await redeem('variant');
-  assert.ok(response.headers.get('content-disposition').endsWith('800041'+suffix+'.xapk'));
+  assert.ok(response.headers.get('content-disposition').endsWith('800041'+suffix+'.apk'));
   await response.arrayBuffer();
 }
 delete manifest.suffix;
 manifest.generation = 'C'.repeat(64);
 manifest.versionCode++;
-assert.match((await redeem('damaged')).headers.get('content-disposition'),/800042\.xapk/);
+assert.match((await redeem('damaged')).headers.get('content-disposition'),/800042\.apk/);
 tickets.add('tampered');
 edge.set('/?ggfm-part='+manifest.cache+'.'+manifest.generation+'.1',new Uint8Array(20));
 await assert.rejects(async()=> (await redeem('tampered')).arrayBuffer());

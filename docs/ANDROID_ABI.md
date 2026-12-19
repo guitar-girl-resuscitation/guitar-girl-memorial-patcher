@@ -2,16 +2,11 @@
 
 ## Download modes / 下载模式
 
-Standard keeps every available ABI. A dual-ABI worker prepares both smaller variants once per build under the same build lock. Budget roughly two extra XAPKs per retained generation. Each variant has its own checksum, encrypted CDN parts and download grant. The APK bytes, signing identity and version stay unchanged. Only the outer ZIP and split manifest differ.
+The website produces one directly installable APK for each option. Standard includes every supported ABI. A dual-ABI deployment also prepares two smaller APKs. All three use the same application ID, signing certificate and version. Each has its own checksum, encrypted CDN parts and download grant. Budget space for all three APKs per generation.
 
-标准模式保留部署支持的全部架构。双架构部署会在同一次构建中生成两份精简包，每个保留版本需额外预留约两个安装包的空间。三种输出各自校验、授权和缓存。切换前先导出存档，使用同一站点覆盖安装。纯 64 位设备无法运行 ARMv7。
+网页每种选项都生成一个可直接安装的 APK。标准模式包含部署支持的全部架构。双架构部署还会制作两份单架构 APK，三者包名、签名和版本一致，分别校验、授权和缓存。切换前先导出存档，使用同一站点覆盖安装。纯 64 位设备无法运行 ARMv7。
 
-To extract a single ABI from your own signed universal output locally, use either command below. 本地也可以从已签名的双架构成品中单独提取一种架构。
-
-```sh
-ggfm-patcher select-abi universal.xapk v7.xapk armeabi-v7a
-ggfm-patcher select-abi universal.xapk v8.xapk arm64-v8a
-```
+The CLI chooses the output by extension. Use `.apk` for standalone and `.xapk` for legacy testing. The input remains the original XAPK.
 
 ## Source profiles / 输入配置
 
@@ -49,7 +44,7 @@ apply. This does not change the package name, key, version counter or saves.
 ## Optional universal ARM output / 可选双架构输出
 
 The approved ARM64 source plus the verified original ARMv7 native split can
-produce one XAPK containing a shared base/assets and both ABI splits. The CLI
+produce one APK containing the shared assets and both native ABIs. The CLI
 accepts `--additional-native` (a JSON file matching `NativeSupplement`); web
 configuration uses `artifacts.additionalNative`. All original and runtime hashes,
 ELF ABIs and policy fingerprints are checked. Native entries are stored without
@@ -72,5 +67,4 @@ split，并更新 `worker/deploy/run_managed.py`。解压到原部署根目录�
 没有补充 V7 输入时仍只生成原配置架构，不应宣称支持纯 32 位手机。
 
 Updated clients consume `androidAbis`; legacy `androidAbi` remains the primary ABI
-for older clients. Installing the appropriate ABI split is the XAPK installer's
-job. A single XAPK does not mean both native architectures run in one process.
+for older clients. Android selects a supported ABI when installing the APK.

@@ -713,10 +713,10 @@ async fn download(
         return tokio::task::spawn_blocking(move || edge::manifest(&grant.path, length, version.version_code, grant.suffix))
             .await.map_err(internal)?;
     }
-    let disposition = format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}{}.xapk", version.version_code, grant.suffix);
+    let disposition = format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}{}.apk", version.version_code, grant.suffix);
     let mut response = (
         [
-            (header::CONTENT_TYPE, "application/octet-stream"),
+            (header::CONTENT_TYPE, "application/vnd.android.package-archive"),
             (
                 header::CONTENT_DISPOSITION,
                 disposition.as_str(),
@@ -726,7 +726,7 @@ async fn download(
     )
         .into_response();
     // A stream timeout/disconnect must be detected as an incomplete download,
-    // never a successfully completed (but truncated) XAPK.
+    // never a successfully completed (but truncated) APK.
     response.headers_mut().insert(
         header::CONTENT_LENGTH,
         length.to_string().parse().map_err(internal)?,
@@ -759,7 +759,7 @@ fn build_or_reuse(
     plan.deployment_revision = state.config.versions.deployment_revision;
     plan.cache_key = hex::encode_upper(Sha256::digest(
         format!(
-            "{}\0{}\0{}",
+            "standalone-v1/{}\0{}\0{}",
             plan.cache_key, state.deployment_fingerprint, revision
         )
         .as_bytes(),
@@ -767,17 +767,17 @@ fn build_or_reuse(
     let output = state
         .config
         .cache_root
-        .join(format!("{}.xapk", plan.cache_key));
+        .join(format!("{}.apk", plan.cache_key));
     let checksum = state
         .config
         .cache_root
         .join(format!("{}.sha256", plan.cache_key));
     if output.exists() {
         let expected = fs::read_to_string(&checksum)
-            .map_err(|_| "cached XAPK has no verified SHA-256 sidecar".to_owned())?;
+            .map_err(|_| "cached APK has no verified SHA-256 sidecar".to_owned())?;
         let actual = sha256_file(&output).map_err(|error| error.to_string())?;
         if !actual.eq_ignore_ascii_case(expected.trim()) {
-            return Err("cached XAPK failed its SHA-256 sidecar check".into());
+            return Err("cached APK failed its SHA-256 sidecar check".into());
         }
     } else {
         pipeline(&state.config)
@@ -795,20 +795,20 @@ fn build_or_reuse(
     }
     if state.config.artifacts.additional_native.is_some() {
         for abi in ["armeabi-v7a", "arm64-v8a"] {
-            prepare_variant(&output, abi)?;
+            prepare_variant(&output, abi, &pipeline(&state.config), &plan, revision)?;
         }
     }
     Ok((plan.cache_key, output))
 }
 
 fn variant_path(source: &Path, abi: &str) -> PathBuf {
-    let key = format!("single-abi-v1/{}/{abi}", source.file_stem().unwrap().to_string_lossy());
-    source.with_file_name(format!("{}.xapk", hex::encode_upper(Sha256::digest(key))))
+    let key = format!("single-apk-v1/{}/{abi}", source.file_stem().unwrap().to_string_lossy());
+    source.with_file_name(format!("{}.apk", hex::encode_upper(Sha256::digest(key))))
 }
 
 // Called under the shared build lock. Publish the digest first, so a killed
 // worker can reconstruct an interrupted variant without trusting partial data.
-fn prepare_variant(source: &Path, abi: &str) -> Result<(), String> {
+fn prepare_variant(source: &Path, abi: &str, pipeline: &Pipeline, plan: &PatchPlan, revision: u32) -> Result<(), String> {
     let path = variant_path(source, abi);
     let side = path.with_extension("sha256");
     let error = |e: std::io::Error| e.to_string();
@@ -820,8 +820,8 @@ fn prepare_variant(source: &Path, abi: &str) -> Result<(), String> {
         return Ok(());
     }
     let temp = tempfile::tempdir_in(path.parent().unwrap()).map_err(error)?;
-    let staged = temp.path().join("signed.xapk");
-    ggfm_patcher_core::single_abi(source, &staged, abi).map_err(error)?;
+    let staged = temp.path().join("signed.apk");
+    pipeline.apk_variant(source, &staged, abi, plan, revision).map_err(|e| e.to_string())?;
     let digest = sha256_file(&staged).map_err(|e| e.to_string())?;
     if side.exists() {
         if !digest.eq_ignore_ascii_case(fs::read_to_string(&side).map_err(error)?.trim()) {
@@ -1006,7 +1006,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let state = test_state(dir.path());
         let cache = "A".repeat(64);
-        let file = state.config.cache_root.join(format!("{cache}.xapk"));
+        let file = state.config.cache_root.join(format!("{cache}.apk"));
         let plain = b"private signed test package";
         fs::write(&file, plain).unwrap();
         fs::write(file.with_extension("sha256"), hex::encode(Sha256::digest(plain))).unwrap();
@@ -1041,7 +1041,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let state = test_state(dir.path());
         let cache = "B".repeat(64);
-        let file = state.config.cache_root.join(format!("{cache}.xapk"));
+        let file = state.config.cache_root.join(format!("{cache}.apk"));
         let bytes = b"signed package";
         fs::write(&file, bytes).unwrap();
         fs::write(file.with_extension("sha256"), hex::encode(Sha256::digest(bytes))).unwrap();
@@ -1072,7 +1072,7 @@ mod tests {
             server_so: "fixture".into(), server_sha256: "0".repeat(64),
         });
         let cache = "A".repeat(64);
-        let source = dir.path().join(format!("{cache}.xapk"));
+        let source = dir.path().join(format!("{cache}.apk"));
         for abi in ["standard", "armeabi-v7a", "arm64-v8a"] {
             let path = if abi == "standard" { source.clone() } else { variant_path(&source, abi) };
             fs::write(&path, abi).unwrap();
@@ -1097,7 +1097,7 @@ mod tests {
     async fn invalid_architecture_does_not_consume_grant() {
         let dir = tempfile::tempdir().unwrap();
         let state = test_state(dir.path());
-        let file = dir.path().join("signed.xapk");
+        let file = dir.path().join("signed.apk");
         fs::write(&file, b"signed").unwrap();
         let Json(grant) = grant_download(&state, "A".repeat(64), file).await.unwrap();
         let redeem = |uri: &str| start_transfer(State(state.clone()),
@@ -1108,7 +1108,7 @@ mod tests {
         let Json(result) = redeem("/?abi=arm64-v8a").await.unwrap();
         let response = download(State(state), AxumPath(result["downloadToken"].as_str().unwrap().into()),
             "/".parse().unwrap()).await.unwrap();
-        assert!(response.headers()[header::CONTENT_DISPOSITION].to_str().unwrap().ends_with("-arm64-v8a.xapk"));
+        assert!(response.headers()[header::CONTENT_DISPOSITION].to_str().unwrap().ends_with("-arm64-v8a.apk"));
     }
 
     #[tokio::test]
@@ -1117,14 +1117,14 @@ mod tests {
         let mut state = test_state(dir.path());
         let revision = state.config.versions.revision + 1;
         Arc::make_mut(&mut state.config).versions.deployment_revision = Some(revision);
-        let file = dir.path().join("cached.xapk");
+        let file = dir.path().join("cached.apk");
         fs::write(&file, b"test package").unwrap();
         let Json(grant) = grant_download(&state, "cache-key".into(), file).await.unwrap();
         let Json(status) = health(State(state.clone())).await;
         let token = grant.download_token;
         let response = download(State(state.clone()), AxumPath(token.clone()), "/".parse().unwrap()).await.unwrap();
         assert_eq!(response.headers()[header::CONTENT_DISPOSITION].to_str().unwrap(),
-            format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}.xapk", status.android_version.version_code));
+            format!("attachment; filename=Guitar-Girl-Fan-Memorial-Build-{}.apk", status.android_version.version_code));
         assert_eq!(download(State(state), AxumPath(token), "/".parse().unwrap()).await.unwrap_err().0, StatusCode::NOT_FOUND);
     }
 

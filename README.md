@@ -30,7 +30,7 @@ At runtime, the patched Unity client talks to the embedded Rust server over auth
 1. Obtain the supported original package that you are entitled to use. Current support is **8.0.0 / Android ARM64**, identified by the exact SHA-256 below.
 2. Open a trusted deployment or run your own. Select your original XAPK; the browser hashes it locally.
 3. In full-upload mode, upload the validated package and wait for patching. In operator-prebuilt mode, pass the fresh file-possession challenge and download the cached build without uploading the whole package.
-4. Install the resulting XAPK with a compatible split-package installer. All splits belong together; installing only the base APK is insufficient.
+4. Open the downloaded APK and follow the Android prompts. For updates, use the same site and install over your existing app to keep your saves.
 5. Launch **Guitar Girl Fan Memorial Build**, start its local runtime, and play. Root, LSPosed and a separately hosted game server are not required.
 
 ```text
@@ -50,13 +50,13 @@ User XAPK
   → private extraction and master.sqlite generation
   → verified Patch transforms + precompiled Server/runtime injection
   → application ID, label and split metadata rewrite
-  → zipalign + one certificate for every split
-  → final XAPK verification and download
+  → merge the assets and native libraries, align and sign each APK
+  → final APK verification and download
 ```
 
 The Rust workspace separates `patcher-core`, the CLI and the web host. `patch/` is a pinned Git submodule, not a copied fork of Patch. Server artifacts are selected by ABI and SHA-256 and are not compiled per visitor.
 
-Checks cover archive traversal/size limits, relevant binary/data fingerprints, transformation preconditions, package identity, policy agreement and split certificates. A failed precondition stops the build.
+Checks cover archive traversal/size limits, relevant binary/data fingerprints, transformation preconditions, package identity, policy agreement and APK signatures. A failed precondition stops the build.
 
 ## Build and basic CLI use
 
@@ -156,7 +156,7 @@ The native public configuration uses a **local Cloudflare Tunnel** connector. Th
 
 - Per-IP request/API/upload/download limits and global/per-IP in-flight limits.
 - Eight qualifying failures within ten minutes trigger a fifteen-minute in-process ban. This is not an OS Fail2ban daemon or a Cloudflare account firewall rule; restarting resets this in-memory state.
-- Keep token, key, and plaintext download responses private. Add a Cloudflare Cache Rule for encrypted `/?ggfm-part=…` responses only. Browsers stream-decrypt the signed XAPK after verification. [Cloudflare rule and verification](docs/PUBLIC_DEPLOYMENT.md#cloudflare-dashboard-rules)
+- Keep token, key, and plaintext download responses private. Add a Cloudflare Cache Rule for encrypted `/?ggfm-part=…` responses only. Browsers stream-decrypt the signed APK after verification. [Cloudflare rule and verification](docs/PUBLIC_DEPLOYMENT.md#cloudflare-dashboard-rules)
 - One heavy worker; a busy worker rejects new uploads with HTTP 503.
 - Upload: 768 MiB maximum, ten-minute total timeout, thirty-second idle timeout.
 - Archive: 64 entries, 1.5 GiB expanded; per-request work quota 6 GiB; external tool timeout fifteen minutes.
@@ -187,7 +187,7 @@ The upstream-update workflow runs every six hours or manually. It updates the re
 - HTTP 413 or proxy timeout: check Cloudflare limits and use prebuilt mode where appropriate.
 - Installation conflict: check package ID and certificate; do not erase saves as a first troubleshooting step.
 
-For an explicitly selected test device, `python tools/smoke-test-android.py output.xapk --serial YOUR_ADB_SERIAL` installs all splits and checks process survival. It does not replace full gameplay acceptance testing.
+For an explicitly selected test device, `python tools/smoke-test-android.py output.apk --serial YOUR_ADB_SERIAL` installs the APK and checks process survival. It does not replace full gameplay acceptance testing.
 
 ## Scope, contributions and licensing
 

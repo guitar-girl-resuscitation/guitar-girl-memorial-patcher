@@ -70,6 +70,11 @@ class RetentionTests(unittest.TestCase):
                     inner.writestr("assets/ggfm/update-source.json", json.dumps({
                         "schema": 1, "origin": origin or identity["origin"], "applicationId":identity["applicationId"],
                         "signerSha256":identity["signer"], "versionCode":code}))
+                if i in (2, 4):
+                    path = path.with_suffix(".apk")
+                    path.write_bytes(apk.getvalue())
+                    path.with_suffix(".sha256").write_text(name*64)
+                    return path
                 with zipfile.ZipFile(path, "w") as outer:
                     outer.writestr("manifest.json", json.dumps({"package_name":identity["applicationId"],
                         "version_name":f"8.0.0-memorial.{i}", "version_code":str(code)}))

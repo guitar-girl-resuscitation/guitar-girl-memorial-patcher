@@ -583,6 +583,15 @@ def cached_revision(path, identity, verify_source=False):
     """Legacy caches have no generation index. Read only our own output metadata."""
     try:
         with zipfile.ZipFile(path) as archive:
+            if path.suffix == ".apk":
+                source = archive_json(archive, "assets/ggfm/update-source.json")
+                revision = int(source["versionCode"]) - 800000
+                if (revision <= 0 or source.get("schema") != 1
+                        or source.get("applicationId") != identity["applicationId"]
+                        or source.get("origin") != identity["origin"]
+                        or source.get("signerSha256", "").upper() != identity["signer"].replace(":", "").upper()):
+                    return None
+                return revision
             manifest = archive_json(archive, "manifest.json")
             revision = int(manifest["version_code"]) - 800000
             app = identity["applicationId"]
@@ -663,7 +672,7 @@ def prune_managed(root, base, state, bootstrap, now):
     # A legacy revision 0 has no reliable Android revision until its first
     # successful health check. Leave its cache alone while it is protected.
     if 0 not in revisions and cache.is_absolute() and cache.resolve() == cache and cache.is_dir():
-        for path in cache.glob("*.xapk"):
+        for path in (*cache.glob("*.xapk"), *cache.glob("*.apk")):
             if not re.fullmatch("[A-F0-9]{64}", path.stem) or path.is_symlink() or not path.is_file():
                 continue
             revision = cached_revision(path, identity)
