@@ -12,13 +12,14 @@ const manifest = {schema:1, sha256:hash, cache:'A'.repeat(64), generation:'B'.re
   size:size+4, partSize:size, versionCode:800041};
 const tickets = new Set(['fresh','second','damaged']);
 const edge = new Map();
-let reads = 0;
+let reads = 0, limited = false;
 async function fetch(url) {
   if (url instanceof URL) {
     assert.equal(url.search,'?ggfm-manifest=1');
     if (!tickets.delete(url.pathname.split('/').pop())) return new Response(null,{status:404});
     return Response.json(manifest);
   }
+  if (limited) return new Response('wait',{status:429,headers:{'Retry-After':'173'}});
   if (!edge.has(url)) {
     const i = Number(url.split('.').pop()), iv = new Uint8Array(12);
     new DataView(iv.buffer).setUint32(8,i);
@@ -31,7 +32,7 @@ const handlers = {};
 const messages=[];
 const clients={matchAll:async()=>[{postMessage:m=>messages.push(m)}]};
 const env = vm.createContext({self:{clients,location:{origin:'https://example.com'},addEventListener(name,fn){handlers[name]=fn;}}, crypto, fetch, URL, Response, Uint8Array,
-  DataView, ReadableStream, AbortController, setTimeout});
+  DataView, ReadableStream, AbortController, setTimeout, clearTimeout});
 vm.runInContext(readFileSync(new URL('../web/sha256.js',import.meta.url),'utf8'),env);
 vm.runInContext(readFileSync(new URL('../web/download-sw.js',import.meta.url),'utf8'),env);
 function redeem(t,query='?ggfm-apk=2'){
@@ -41,6 +42,7 @@ function redeem(t,query='?ggfm-apk=2'){
   return stream;
 }
 assert.equal(redeem('fresh',''),undefined);
+assert.equal(redeem('fresh','?direct=1'),undefined);
 assert.equal(redeem('fresh','?ggfm-apk=1'),undefined);
 assert.equal(redeem('fresh','?ggfm-manifest=1'),undefined);
 for (const t of ['fresh','second']) {
@@ -66,9 +68,15 @@ const check='f'.repeat(24);
 const stream=(await redeem('wrong','?ggfm-apk=2&check='+check)).body.getReader();
 assert.equal((await stream.read()).value.length,size);
 await assert.rejects(stream.read(),/checksum mismatch/);
-assert.equal(messages.length,1);
-assert.equal(messages[0].type,'ggfm-integrity-failed');
-assert.equal(messages[0].check,check);
+assert.ok(messages.some(m=>m.type==='ggfm-progress'));
+assert.equal(messages.at(-1).type,'ggfm-integrity-failed');
+assert.equal(messages.at(-1).check,check);
+tickets.add('limited');
+limited=true;
+await assert.rejects((await redeem('limited','?ggfm-apk=2&check='+check)).arrayBuffer(),/HTTP 429/);
+assert.equal(messages.at(-1).type,'ggfm-interrupted');
+assert.equal(messages.at(-1).retry,173);
+limited=false;
 tickets.add('missing');
 delete manifest.sha256;
 await assert.rejects(redeem('missing'),/Invalid download manifest/);

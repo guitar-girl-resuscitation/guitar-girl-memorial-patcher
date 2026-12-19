@@ -9,20 +9,55 @@ self.addEventListener('fetch', event => {
   }
 });
 
-async function readPart(path, signal) {
+async function notify(check, data) {
+  if (!check) return;
+  try {
+    const pages = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for (const page of pages) page.postMessage({...data,check});
+  } catch {} // Closing the tab must not interrupt the download.
+}
+
+// Limit idle time, not total transfer time on slower connections.
+async function readPart(path, signal, expected, report) {
   for (let attempt = 0; ; attempt++) {
-    let delay = 1000 * (attempt + 1);
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    signal.addEventListener('abort', cancel, {once:true});
+    let timer;
+    const reset = () => { clearTimeout(timer); timer=setTimeout(cancel,25000); };
     try {
-      const response = await fetch(path, {signal, credentials:'omit', redirect:'error'});
-      if (response.ok) return await response.arrayBuffer();
-      if (response.status !== 429 && response.status < 500) throw new RangeError('Part unavailable');
-      delay = Math.max(delay, Math.min(120000, (Number(response.headers.get('retry-after')) || 0) * 1000));
-      await response.body?.cancel();
+      if (signal.aborted) throw Error('Cancelled');
+      reset();
+      const response = await fetch(path, {signal:request.signal, credentials:'omit', redirect:'error'});
+      if (!response.ok) {
+        await response.body?.cancel();
+        const error = new Error('Part HTTP '+response.status);
+        error.status=response.status;
+        error.retry=Number(response.headers.get('retry-after')) || 0;
+        throw error;
+      }
+      const reader = response.body.getReader();
+      const bytes = new Uint8Array(expected);
+      let count=0;
+      for (;;) {
+        const {value,done} = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        reset();
+        bytes.set(value,count);
+        count+=value.length;
+        report(count);
+      }
+      if (count!==expected) throw Error('Truncated part');
+      return bytes;
     } catch (error) {
-      if (error instanceof RangeError || signal.aborted || attempt === 3) throw error;
+      if (signal.aborted || attempt>=1 || error.status<500 || error.retry>2) throw error;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort',cancel);
+      cancel();
     }
-    if (attempt === 3) throw Error('Unable to download part');
-    await new Promise(resolve => setTimeout(resolve, delay));
+    await new Promise(resolve=>setTimeout(resolve,2000));
   }
 }
 
@@ -31,6 +66,12 @@ async function download(url, signal) {
   url.search = 'ggfm-manifest=1';
   const response = await fetch(url, {cache:'no-store', redirect:'error', signal});
   // Also supports a draining generation which serves the original file here.
+  if (!response.ok && check) {
+    await notify(check,{type:'ggfm-interrupted',status:response.status,
+      retry:Number(response.headers.get('retry-after'))||0});
+    // Leave the page and its retry controls visible.
+    return new Response(null,{status:204});
+  }
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return response;
   const m = await response.json();
   if (m.schema !== 1 || !/^[0-9A-F]{64}$/.test(m.sha256) || !/^[0-9A-F]{64}$/.test(m.cache) ||
@@ -40,7 +81,15 @@ async function download(url, signal) {
   const key = await crypto.subtle.importKey('raw', Uint8Array.from(m.key.match(/../g), b => parseInt(b,16)),
       'AES-GCM', false, ['decrypt']);
   const abort = new AbortController();
-  signal.addEventListener('abort', () => abort.abort(), {once:true});
+  // Attachment handoff can end the navigation. Only stream cancellation
+  // should stop subsequent part fetches.
+  let lastNotice=0;
+  function report(bytes) {
+    const now=Date.now();
+    if (now-lastNotice < 1000) return;
+    lastNotice=now;
+    void notify(check,{type:'ggfm-progress',bytes:Math.min(bytes,m.size),size:m.size});
+  }
   const hash = new SHA256();
   let index = 0;
   const body = new ReadableStream({
@@ -50,7 +99,7 @@ async function download(url, signal) {
       new DataView(iv.buffer).setUint32(8, index, false);
       const size = Math.min(m.partSize, m.size - index * m.partSize);
       try {
-        const bytes = await readPart(path, abort.signal);
+        const bytes = await readPart(path, abort.signal, size+16, n=>report(index*m.partSize+Math.min(size,n)));
         if (bytes.byteLength !== size + 16) throw Error('Incomplete encrypted part');
         const plain = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, bytes));
         hash.update(plain);
@@ -58,11 +107,14 @@ async function download(url, signal) {
         // Do not let the browser receive Content-Length bytes before verification.
         if (last && hash.hex() !== m.sha256) throw Error('APK checksum mismatch');
         controller.enqueue(plain);
-        if (last) controller.close();
+        if (last) {
+          controller.close();
+          void notify(check,{type:'ggfm-verified'});
+        }
       } catch (error) {
         if (check && !abort.signal.aborted) {
-          const pages = await self.clients.matchAll({type:'window',includeUncontrolled:true});
-          for (const page of pages) page.postMessage({type:'ggfm-integrity-failed',check});
+          await notify(check,{type:error.message==='APK checksum mismatch' || error.name==='OperationError'
+            ? 'ggfm-integrity-failed' : 'ggfm-interrupted',status:error.status||0,retry:error.retry||0});
         }
         throw error;
       }

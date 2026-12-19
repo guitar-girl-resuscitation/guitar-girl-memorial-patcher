@@ -73,10 +73,12 @@ enum Class {
     Download,
 }
 impl Class {
-    fn of(path: &str) -> Self {
+    fn of(method: &axum::http::Method, path: &str) -> Self {
         if path == "/api/v1/patch" {
             Self::Upload
-        } else if path.starts_with("/api/v1/download/") {
+        } else if path.starts_with("/api/v1/download/") && method != axum::http::Method::POST {
+            // POST exchanges a grant for a transfer link. Charge only the GET
+            // against the smaller download budget, and keep POST API-limited.
             Self::Download
         } else if path.starts_with("/api/") {
             Self::Api
@@ -480,7 +482,7 @@ async fn protect_inner(security: Arc<Security>, mut request: Request, next: Next
         Err(r) => return *r,
     };
     request.extensions_mut().insert(ResolvedClientIp(ip));
-    let class = Class::of(request.uri().path());
+    let class = Class::of(request.method(), request.uri().path());
     let permit = match security.permits.clone().try_acquire_owned() {
         Ok(p) => p,
         Err(_) => return reject(StatusCode::SERVICE_UNAVAILABLE, "server busy", Some(5)),
@@ -589,6 +591,14 @@ mod tests {
     }
     fn config() -> SecurityConfig {
         SecurityConfig::default()
+    }
+
+    #[test]
+    fn preparing_a_transfer_does_not_consume_a_download_slot() {
+        use axum::http::Method;
+        let path = "/api/v1/download/test";
+        assert!(matches!(Class::of(&Method::POST, path), Class::Api));
+        assert!(matches!(Class::of(&Method::GET, path), Class::Download));
     }
 
     #[test]

@@ -132,6 +132,10 @@ const messages={
     "privacy": "联网说明",
     "networkInfo": "游戏可离线游玩。联网时，更新检查和统计默认开启。启动器向本站检查更新，每台设备上的每份安装每天仅在点启动后计一次。更新后首次打开还会报告新版本号。不传设备 ID、存档或游戏时长。两项可在启动器「关于」页分别关闭。CDN 和代理可能保留常规访问日志。",
     "pendingHash": "选择架构并完成制作后，这里会显示对应 APK 的校验值。",
+    "receiving": "下载中",
+    "verified": "安装包校验通过，请在浏览器中确认保存。",
+    "interrupted": "下载中断，请重试。",
+    "direct": "备用下载（直连）",
     "corrupt": "下载内容校验失败，请重新下载。请勿安装未完成的文件。",
     "done": "Patch 已完成。下载链接十分钟内有效，可重试。",
     "verifying": "正在确认原包并准备纪念版……",
@@ -190,6 +194,10 @@ const messages={
     "privacy": "Online features",
     "networkInfo": "Play offline anytime. Update checks and statistics are on by default when online. The launcher checks this site for updates. Each installation reports up to one Start per day and the new version on first open after an update. No device ID, saves or playtime are sent. Switch off updates and statistics separately in About. CDN and proxy access logs may still apply.",
     "pendingHash": "Your APK checksum will appear here once your selected build is ready.",
+    "receiving": "Downloading",
+    "verified": "APK verified. Check your browser for the saved file.",
+    "interrupted": "Download interrupted. Please retry.",
+    "direct": "Alternative download (direct)",
     "corrupt": "Download verification failed. Download again and discard the incomplete file.",
     "done": "Patch complete. The download link is valid for ten minutes and supports retries.",
     "verifying": "Checking your package and preparing the build…",
@@ -252,6 +260,10 @@ Object.assign(messages, {
     "privacy": "連線說明",
     "networkInfo": "遊戲可離線遊玩。連線時，更新檢查與統計預設開啟。啟動器會向本站檢查更新。按下啟動後，每份安裝每天最多回報一次，更新後首次開啟另回報新版本號。不傳裝置 ID、存檔或遊玩時間。可在啟動器「關於」分別關閉更新檢查與統計。CDN 和代理可能保留一般存取紀錄。",
     "pendingHash": "製作完成後，這裡會顯示所選 APK 的校驗值。",
+    "receiving": "下載中",
+    "verified": "安裝包驗證通過，請在瀏覽器中確認儲存。",
+    "interrupted": "下載中斷，請重試。",
+    "direct": "備用下載（直連）",
     "corrupt": "下載內容驗證失敗，請重新下載，勿安裝未完成的檔案。",
     "done": "補丁已套用。下載連結十分鐘內有效，可重新嘗試。",
     "verifying": "正在確認原版安裝檔並準備紀念版……",
@@ -313,6 +325,10 @@ Object.assign(messages, {
     "privacy": "通信について",
     "networkInfo": "オフラインで遊べます。オンライン時の更新確認と統計送信は初期設定で有効です。更新はこのサイトに確認します。起動ボタンを押すと端末のインストールごとに1日1回まで、更新後の初回起動時には新バージョン番号を送信します。端末 ID、セーブ、プレイ時間は送りません。「情報」で更新確認と統計を個別に無効にできます。CDN やプロキシにアクセスログが残る場合があります。",
     "pendingHash": "作成後に選択した APK のチェックサムが表示されます。",
+    "receiving": "ダウンロード中",
+    "verified": "APK の検証が完了しました。ブラウザで保存を確認してください。",
+    "interrupted": "ダウンロードが中断されました。再試行してください。",
+    "direct": "予備のダウンロード（直接）",
     "corrupt": "ダウンロードの検証に失敗しました。不完全なファイルを削除し、もう一度ダウンロードしてください。",
     "done": "記念版ができました。ダウンロードリンクは10分間有効で、その間は再試行できます。",
     "verifying": "元のファイルを確認して記念版を準備中…",
@@ -374,6 +390,10 @@ Object.assign(messages, {
     "privacy": "네트워크 사용 안내",
     "networkInfo": "오프라인으로 플레이할 수 있어요. 온라인에서는 이 사이트를 통한 업데이트 확인과 통계 전송이 기본으로 켜져 있어요. 시작 버튼을 누르면 설치당 하루 최대 한 번 실행을 알리고, 업데이트 후 처음 열 때 새 버전 번호를 보냅니다. 기기 ID, 저장 데이터, 플레이 시간은 보내지 않아요. ‘정보’에서 업데이트 확인과 통계를 각각 끌 수 있어요. CDN과 프록시에 접속 기록이 남을 수 있습니다.",
     "pendingHash": "제작이 끝나면 선택한 APK의 체크섬이 표시됩니다.",
+    "receiving": "다운로드 중",
+    "verified": "APK 확인 완료. 브라우저에서 저장을 확인하세요.",
+    "interrupted": "다운로드가 중단되었습니다. 다시 시도하세요.",
+    "direct": "대체 다운로드 (직접 연결)",
     "corrupt": "다운로드 검증에 실패했습니다. 불완전한 파일을 삭제하고 다시 다운로드하세요.",
     "done": "기념판이 완성됐어요. 다운로드 링크는 10분 동안 유효하며, 그동안 다시 시도할 수 있어요.",
     "verifying": "원본 파일을 확인하고 기념판을 준비하는 중…",
@@ -599,8 +619,15 @@ async function json(url,opt){const r=await fetch(url,opt),b=await r.json().catch
 // Old workers intercept queryless links and label every stream as XAPK.
 // The format marker lets the server handle a click during worker replacement.
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
-  if (event.data?.type !== 'ggfm-integrity-failed' || !completed?.check ||
-      event.data.check !== completed.check) return;
+  const data=event.data;
+  if(!completed?.check || data?.check!==completed.check)return;
+  if(data.type==='ggfm-progress'||data.type==='ggfm-verified'){
+    completed.transferStatus=data;
+    completed.refresh?.();
+    return;
+  }
+  if(!['ggfm-integrity-failed','ggfm-interrupted'].includes(data.type))return;
+  completed.transferStatus=data;
   completed.integrityFailed=true;
   download(completed);
 });
@@ -614,13 +641,27 @@ function download(result){
   a.href=`/api/v1/download/${encodeURIComponent(result.downloadToken)}?ggfm-apk=2`+(result.check?'&check='+result.check:'');
   a.className='button';
   function renderDownload(){
-    message.textContent=t(result.integrityFailed?'corrupt':'done');
+    const data=result.transferStatus;
+    if(data?.type==='ggfm-progress'){
+      message.textContent=t('receiving')+' · '+(data.bytes/1048576).toFixed(1)+' / '+(data.size/1048576).toFixed(1)+' MiB';
+    }else if(data?.type==='ggfm-verified')message.textContent=t('verified');
+    else if(data?.type==='ggfm-interrupted'){
+      message.textContent=t('interrupted')+(data.status?' HTTP '+data.status:'')+
+        (data.retry>0?' '+t('retry',{seconds:data.retry}):'');
+    }else message.textContent=t(result.integrityFailed?'corrupt':'done');
     a.textContent=t(result.integrityFailed?'retryApk':'download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'');
     status.className=result.integrityFailed?'complete error':'complete';
   }
-  a.onclick=()=>{result.integrityFailed=false;renderDownload()};
+  result.refresh=renderDownload;
+  a.onclick=()=>{result.transferStatus=null;result.integrityFailed=false;renderDownload()};
   renderDownload();
   status.replaceChildren(message,a);
+  if(result.check && result.apkSha256){
+    const direct=document.createElement('a');
+    direct.href=a.href.split('?')[0]+'?direct=1';
+    direct.textContent=t('direct');
+    status.append(direct);
+  }
   renderMode();
 }
 async function prepareDownload(result) {
