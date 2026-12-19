@@ -167,6 +167,9 @@ mod tests {
         retire(root).unwrap();
         assert!(apks[0].exists() && !apks[1].exists());
         assert!(apks[2..].iter().all(|p| p.exists()));
+        // A concurrently spawned process can briefly inherit the open file
+        // description on Unix. End the simulated lease before checking cleanup.
+        live.unlock().unwrap();
         drop(live);
         retire(root).unwrap();
         assert!(!apks[0].exists());
