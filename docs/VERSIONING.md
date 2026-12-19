@@ -21,8 +21,8 @@ show the resolved identity. The release manifest and notes record it, and
 packaging validates it against the workflow counter. An obsolete same-commit
 re-run cannot replace a higher-numbered Nightly.
 
-The resolved revision participates in the deployment fingerprint and output
-cache. All splits and XAPK metadata are verified after rebuilding/signing.
+Newly signed outputs use the deployment revision. The web service can also
+reuse an earlier complete signed set as described below. All splits and XAPK metadata are verified after rebuilding/signing.
 The versionCode cannot exceed 2100000000. Hashes and request-time clocks are
 never used as Android version codes.
 
@@ -56,7 +56,7 @@ new package. Operators deliberately deploy a matched Patch/Server/runtime set.
 递增；重跑同一次运行保持原编号，失败/PR 导致跳号不影响更新。以后若重建或
 重置 workflow 编号，必须选择高于全部已发布 Android versionCode 的新编号区间。
 
-第 N 次构建给全部 base/split 和 XAPK 元数据统一写入 `800000 + N` 版本码，
+新打包时使用第 N 代部署的编号，写入 `800000 + N` 版本码，
 显示版本为 `8.0.0-memorial.N`。下载、缓存复用和服务重启不生成新编号；手动
 触发 workflow 是新构建，重跑已有 workflow 则不是。
 
@@ -66,7 +66,7 @@ new package. Operators deliberately deploy a matched Patch/Server/runtime set.
 Release 清单/说明均能查看版本。发布前校验编号与流水线一致，旧运行即便指向
 相同提交，也不能覆盖版本更高的 Nightly。
 
-有效编号参与缓存身份，最终验证所有 split 和 XAPK 版本一致。版本码限制在
+复用已签名的成品时保留其原有版本。版本码限制在
 2100000000 以内，不使用下载时的时间或哈希作为 Android 版本码。
 
 未编号的本地构建可以测试、计算哈希和验证原包；实际打包/开服需显式指定开发
@@ -82,15 +82,27 @@ Release 清单/说明均能查看版本。发布前校验编号与流水线一�
 
 ## Game update prompts / 游戏更新提示
 
-Android version codes still increase with deployment generations, preserving
-install order and compatibility with older supervisors. New launchers also
-compare the signed APK's `gameBuild` with the update endpoint. The identity
-covers Patch and Server commits. A web-only rollout does not trigger a prompt
-when they match. Increment `APK_EPOCH` in `crates/patcher-core/src/plan.rs` for
-a packaging fix that existing players must install. Builds without the identity
-fall back to version codes. Package, certificate and supported ABI checks remain
-mandatory.
+The supervisor keeps incrementing its deployment counter for routing. For
+compatibility, `/healthz.androidVersion.revision` remains that counter. Use
+`/healthz.apkRevision`, `androidVersion.versionCode` and `versionName` for
+the actual download. The update API and all download names use the latter.
 
-Android 版本码仍随部署递增。新版启动器同时比较包内和更新接口的 `gameBuild`。
-只改网页、下载或部署逻辑不会弹出游戏更新。Patch 或 Server 提交变化时会提示。
-若打包修复必须让已有玩家重新安装，递增 `APK_EPOCH`。旧包仍按版本码检查。
+Persist `cacheRoot/apk-cache/`. The first rollout creates a new signed set.
+Later web-only releases reuse its bytes after validating the checksums. A new
+game payload, changed signing or packaging inputs, or a missing set on the
+next deployment requires a fresh build. Build numbers may skip. The CLI
+continues to use its compiled revision.
+
+Bump `APK_EPOCH` in `crates/patcher-core/src/plan.rs` for packaging changes
+that must reach players. It participates in both reuse and launcher prompts.
+The launcher also compares the Patch and Server commits via `gameBuild`.
+
+管理进程继续用递增的部署序号切换流量。为兼容旧网关，
+`/healthz.androidVersion.revision` 仍为部署序号。实际安装包版本请看
+`apkRevision`、`androidVersion.versionCode` 和 `versionName`。
+更新接口与下载文件名均使用实际安装包版本。
+
+请持久化 `cacheRoot/apk-cache/`。首次部署建立新缓存。此后只改网页时，
+校验通过就复用整套已签名 APK。游戏内容、签名或打包输入变化，或下一次部署
+发现成品缺失时，会重新打包，版本号可能跳号。CLI 仍用编译版本。
+若改动打包逻辑且需要玩家更新，请递增 `APK_EPOCH`，让缓存与启动器同时识别变化。

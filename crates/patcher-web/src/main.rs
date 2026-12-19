@@ -34,6 +34,7 @@ mod security;
 mod gateway;
 mod edge;
 mod activity;
+mod releases;
 
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -141,6 +142,7 @@ struct AppState {
     downloads: Arc<Mutex<BTreeMap<String, DownloadGrant>>>,
     prebuilt: Option<Arc<PreparedSource>>,
     deployment_fingerprint: String,
+    retained: Option<ggfm_patcher_core::AndroidVersion>,
 }
 
 #[derive(Serialize)]
@@ -152,6 +154,7 @@ struct Health {
     source_version: String,
     source_sha256: String,
     android_version: ggfm_patcher_core::AndroidVersion,
+    apk_revision: u32,
     components: serde_json::Value,
     android_abis: serde_json::Value,
 }
@@ -215,7 +218,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         base.revision,
         config.versions.deployment_revision,
     )?;
-    tracing::info!(version_code = version.version_code, version_name = %version.version_name, "Android release identity resolved");
+    tracing::info!(version_code = version.version_code, version_name = %version.version_name, "worker generation resolved");
     validate_release_patch_checkout(&config)?;
     pipeline(&config).validate_artifacts()?;
     let compatibility = CompatibilityManifest::parse(&fs::read(&config.compatibility_manifest)?)?;
@@ -236,7 +239,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         downloads: Arc::new(Mutex::new(BTreeMap::new())),
         prebuilt: None,
         deployment_fingerprint,
+        retained: None,
     };
+    state.retained = releases::select(&state)?;
+    tracing::info!(apk = state.apk_version().version_code, generation = version.revision, "resolved APK release");
+    // Keep the cache lease until this worker has drained its last connection.
+    let _lease = releases::lease(&state)?;
     state.prebuilt = prepare_operator_source(&state)?.map(Arc::new);
     if std::env::var_os("GGFM_PREPARE_ONLY").is_some() {
         tracing::info!(
@@ -316,18 +324,21 @@ fn validate_release_patch_checkout(config: &Config) -> Result<(), Box<dyn std::e
 }
 
 fn deployment_fingerprint(config: &Config) -> Result<String, Box<dyn std::error::Error>> {
-    // Moving tags such as nightly are labels, never immutable cache identity.
+    let a = &config.artifacts;
+    let v = &config.versions;
+    // Paths, timestamps, worker executable and rollout counters are not APK inputs.
     let provenance = serde_json::to_vec(&serde_json::json!({
-        "artifacts": config.artifacts,
-        "versions": config.versions,
+        "gameBuild": PatchPlan::game_build(&v.patch_commit, &v.server_version),
+        "abi": v.server_abi,
+        "runtime": [&a.bootstrap_dex_sha256,&a.bootstrap_so_sha256,&a.dobby_sha256,&a.server_sha256,&a.policy_sha256],
         "applicationId": config.application_id,
         "updateOrigin": config.security.public_origin,
         "signer": config.signing.fingerprint,
-        "patcher": sha256_file(&std::env::current_exe()?)?,
         "apktool": sha256_file(&config.tools.apktool_jar)?,
         "manifest": sha256_file(&config.compatibility_manifest)?,
-        "additionalNativeSource": config.artifacts.additional_native.as_ref().map(|extra| {
-            Ok::<_, std::io::Error>((sha256_file(&extra.source_split)?, sha256_file(&extra.compatibility_manifest)?))
+        "additionalNativeSource": a.additional_native.as_ref().map(|extra| {
+            Ok::<_, std::io::Error>((sha256_file(&extra.source_split)?, sha256_file(&extra.compatibility_manifest)?,
+                &extra.bootstrap_so_sha256, &extra.dobby_sha256, &extra.server_sha256))
         }).transpose()?,
     }))?;
     Ok(hex::encode_upper(Sha256::digest(provenance)))
@@ -404,11 +415,13 @@ async fn health(State(state): State<AppState>) -> Json<Health> {
         prebuilt_enabled: state.prebuilt.is_some(),
         source_version: state.compatibility.source.version.clone(),
         source_sha256: state.compatibility.source.xapk_sha256.clone(),
-        android_version: ggfm_patcher_core::AndroidVersion::deployment(
-            state.config.versions.revision,
-            state.config.versions.deployment_revision,
-        )
-        .expect("version validated before serving"),
+        // Existing supervisors use revision for readiness and routing. Android
+        // consumers use versionCode/versionName, which describe the signed file.
+        android_version: ggfm_patcher_core::AndroidVersion {
+            revision: state.generation().revision,
+            ..state.apk_version()
+        },
+        apk_revision: state.apk_version().revision,
         components: component_versions(&state.config.versions),
         android_abis: supported_output_abis(&state),
     })
@@ -453,11 +466,7 @@ fn supported_output_abis(state: &AppState) -> serde_json::Value {
 }
 
 async fn update_info(State(state): State<AppState>) -> Json<serde_json::Value> {
-    let version = ggfm_patcher_core::AndroidVersion::deployment(
-        state.config.versions.revision,
-        state.config.versions.deployment_revision,
-    )
-    .expect("version validated before serving");
+    let version = state.apk_version();
     Json(serde_json::json!({
         "schema": 1,
         "applicationId": state.config.application_id.as_deref()
@@ -757,10 +766,7 @@ async fn download(
     }
     let file = tokio::fs::File::open(&grant.path).await.map_err(internal)?;
     let length = file.metadata().await.map_err(internal)?.len();
-    let version = ggfm_patcher_core::AndroidVersion::deployment(
-        state.config.versions.revision,
-        state.config.versions.deployment_revision,
-    ).expect("version validated before serving");
+    let version = state.apk_version();
     if uri.query() == Some("ggfm-manifest=1") {
         return tokio::task::spawn_blocking(move || edge::manifest(&grant.path, length, version.version_code, grant.suffix))
             .await.map_err(internal)?;
@@ -809,21 +815,12 @@ fn build_or_reuse(
         .map_err(|error| error.to_string())?;
     plan.update_origin = state.config.security.public_origin.clone();
     plan.deployment_revision = state.config.versions.deployment_revision;
-    plan.cache_key = hex::encode_upper(Sha256::digest(
-        format!(
-            "standalone-v1/{}\0{}\0{}",
-            plan.cache_key, state.deployment_fingerprint, revision
-        )
-        .as_bytes(),
-    ));
-    let output = state
-        .config
-        .cache_root
-        .join(format!("{}.apk", plan.cache_key));
-    let checksum = state
-        .config
-        .cache_root
-        .join(format!("{}.sha256", plan.cache_key));
+    plan.cache_key = state.apk_key();
+    let output = state.apk_root().join(format!("{}.apk", plan.cache_key));
+    let checksum = output.with_extension("sha256");
+    if state.retained.is_some() && !state.complete_set(&output) {
+        return Err("retained APK set missing; restart worker to prepare a new release".into());
+    }
     if output.exists() {
         let expected = fs::read_to_string(&checksum)
             .map_err(|_| "cached APK has no verified SHA-256 sidecar".to_owned())?;
@@ -850,6 +847,7 @@ fn build_or_reuse(
             prepare_variant(&output, abi, &pipeline(&state.config), &plan, revision)?;
         }
     }
+    releases::publish(state).map_err(|e| e.to_string())?;
     Ok((plan.cache_key, output))
 }
 
@@ -1049,7 +1047,74 @@ mod tests {
             downloads: Arc::new(Mutex::new(BTreeMap::new())),
             prebuilt: None,
             deployment_fingerprint: "synthetic-test".into(),
+            retained: None,
         }
+    }
+
+    #[tokio::test]
+    async fn web_rollout_keeps_signed_set_and_android_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = test_state(dir.path());
+        let base = state.generation().revision;
+        let cfg = Arc::make_mut(&mut state.config);
+        let input = dir.path().join("fixture");
+        fs::write(&input,b"fixture").unwrap();
+        cfg.compatibility_manifest = input.clone();
+        cfg.tools.apktool_jar = input.clone();
+        cfg.artifacts.additional_native = Some(ggfm_patcher_core::NativeSupplement {
+            source_split: input.clone(), compatibility_manifest: input.clone(),
+            bootstrap_so: input.clone(), bootstrap_so_sha256: "1".repeat(64),
+            dobby_so: input.clone(), dobby_sha256: "2".repeat(64),
+            server_so: input, server_sha256: "3".repeat(64),
+        });
+        state.deployment_fingerprint = deployment_fingerprint(cfg).unwrap();
+        assert!(releases::select(&state).unwrap().is_none());
+        let key = state.apk_key();
+        let path = state.apk_root().join(format!("{key}.apk"));
+        let variant = variant_path(&path,"armeabi-v7a");
+        for file in [&path,&variant,&variant_path(&path,"arm64-v8a")] {
+            fs::write(file,b"signed").unwrap();
+            fs::write(file.with_extension("sha256"),hex::encode(Sha256::digest(b"signed"))).unwrap();
+        }
+        releases::publish(&state).unwrap();
+        for offset in [1,1,2] {
+            let cfg = Arc::make_mut(&mut state.config);
+            cfg.versions.deployment_revision = Some(base+offset);
+            cfg.versions.patch_updated_at = Some("changed timestamp".into());
+            cfg.artifacts.patch_root = "another/checkout".into();
+            cfg.artifacts.bootstrap_dex = "another/classes.dex".into();
+            state.deployment_fingerprint = deployment_fingerprint(cfg).unwrap();
+            state.retained = releases::select(&state).unwrap();
+            assert_eq!(state.apk_key(),key);
+            let Json(status) = health(State(state.clone())).await;
+            assert_eq!(status.android_version.revision,base+offset);
+            assert_eq!(status.apk_revision,base);
+            assert_eq!(status.android_version.version_code,800000+base);
+            assert_eq!(update_info(State(state.clone())).await.0["versionCode"],800000+base);
+            let grant = grant_download(&state,key.clone(),path.clone()).await.unwrap().0;
+            let res = download(State(state.clone()),AxumPath(grant.download_token),"/".parse().unwrap()).await.unwrap();
+            assert!(res.headers()[header::CONTENT_DISPOSITION].to_str().unwrap().ends_with(&format!("-{}.apk",800000+base)));
+            releases::publish(&state).unwrap();
+        }
+        let cfg = Arc::make_mut(&mut state.config);
+        cfg.versions.deployment_revision = Some(base+3);
+        for mutate in 0..5 {
+            let mut changed=cfg.clone();
+            match mutate {
+                0 => changed.versions.patch_commit="a".repeat(40),
+                1 => changed.versions.server_version="new server".into(),
+                2 => changed.signing.fingerprint="B".repeat(64),
+                3 => changed.security.public_origin=Some("https://other.example".into()),
+                _ => changed.artifacts.additional_native.as_mut().unwrap().server_sha256="F".repeat(64),
+            }
+            assert_ne!(deployment_fingerprint(&changed).unwrap(),state.deployment_fingerprint);
+        }
+        fs::remove_file(variant).unwrap();
+        assert!(releases::select(&state).unwrap().is_none());
+        state.deployment_fingerprint="different build".into();
+        state.retained=releases::select(&state).unwrap();
+        assert_eq!(state.apk_version().revision,base+3);
+        assert_ne!(state.apk_key(),key);
     }
 
     #[tokio::test]

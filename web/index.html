@@ -91,6 +91,7 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <div class="transparency">
 <details><summary data-i18n="trust"></summary>
 <h3 data-i18n="alerts"></h3><p data-i18n="alertHelp"></p>
+<p><a href="https://github.com/guitar-girl-resuscitation" target="_blank" rel="noopener noreferrer">github.com/guitar-girl-resuscitation ↗</a></p>
 <p id="awaitBuild" data-i18n="pendingHash"></p>
 <div id="artifact" hidden><small>APK SHA-256</small><code id="apkDigest"></code>
 <small data-i18n="signing"></small><code id="certificate"></code></div>
@@ -99,6 +100,8 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-patcher">Patcher ↗</a></div>
 </details>
 <h3 data-i18n="privacy"></h3><p data-i18n="networkInfo"></p>
+<p data-i18n="whyCount"></p>
+<p data-i18n="networkOptions"></p>
 </div></section>
 <aside><section class="guide" id="guide"><h2><span class="tag">GUIDE /</span><span data-i18n="guide">从原版到纪念版</span></h2><ol>
 <li><h3 data-i18n="step1">准备原版 XAPK</h3><p data-i18n="get">需要 Android 最终版 Guitar Girl 8.0.0 的完整、未修改 XAPK。先找找自己的下载备份；也可以在 APKPure 等应用目录核对游戏名和版本。请使用你有权使用的副本。</p></li>
@@ -127,10 +130,12 @@ const messages={
     "retryApk": "重新下载 APK",
     "trust": "安全与构建信息",
     "alerts": "为什么有些安全软件会提醒我？",
-    "alertHelp": "原版游戏里的第三方组件和纪念版的本地诊断功能，都可能触发安全提醒。原版也曾出现类似提示。纪念版使用独立证书签名。如果你有疑虑，请先暂停安装，把版本号和警告详情发到 Discord 或 GitHub，我们一起看看。",
+    "alertHelp": "原版也曾出现类似的安全提醒。纪念版使用独立证书签名。如果你有疑虑，可以先看看具体警告，再决定要不要安装。也可以把下面的 GitHub 组织链接和警告内容一起发给 AI，请它帮你读读源码、分析可能的原因。只看源码无法确认你手里的 APK 是否安全。",
     "signing": "签名证书 SHA-256",
     "privacy": "联网说明",
-    "networkInfo": "游戏可离线游玩。联网时，更新检查和统计默认开启。启动器向本站检查更新，每台设备上的每份安装每天仅在点启动后计一次。更新后首次打开还会报告新版本号。不传设备 ID、存档或游戏时长。两项可在启动器「关于」页分别关闭。CDN 和代理可能保留常规访问日志。",
+    "networkInfo": "纪念版可以完全离线游玩。联网时，启动器默认会向本站检查更新并发送匿名统计。点「启动」后，每份安装每天最多报一次启动。更新后首次打开时，还会报告一次更新和新版本号。统计里没有设备 ID、存档或游玩时长，单看这些数据，我们不知道你是谁。",
+    "whyCount": "其实也有一点小小的私心。我想知道，每天还有多少人回来听莉莉弹吉他。偶尔看到一个比想象中大得多的数字，就会特别开心，觉得花这么多时间把她带回来，真值。谢谢你也回来了！",
+    "networkOptions": "你可以在启动器的「关于」页分别关闭更新检查和匿名统计。CDN 和代理可能会保留包含 IP 地址的常规访问日志。",
     "pendingHash": "选择架构并完成制作后，这里会显示对应 APK 的校验值。",
     "receiving": "下载中",
     "verified": "安装包校验通过，请在浏览器中确认保存。",
@@ -189,10 +194,12 @@ const messages={
     "retryApk": "Retry APK download",
     "trust": "Security & build details",
     "alerts": "Why might I see a security warning?",
-    "alertHelp": "Third-party code in the original game and local diagnostics in this build can trigger alerts. Similar warnings have appeared for the original game. This build uses a separate signing certificate. If you’re unsure, pause installation and share the version and warning details on Discord or GitHub. We’ll help you check.",
+    "alertHelp": "Similar warnings have appeared for the original game. This build uses a separate signing certificate. If you’re unsure, read the warning and decide whether you’re comfortable installing. You can also share the GitHub organization link below and the warning text with an AI and ask it to review the code for possible causes. Source code alone can’t verify the APK on your device.",
     "signing": "Signing certificate SHA-256",
     "privacy": "Online features",
-    "networkInfo": "Play offline anytime. Update checks and statistics are on by default when online. The launcher checks this site for updates. Each installation reports up to one Start per day and the new version on first open after an update. No device ID, saves or playtime are sent. Switch off updates and statistics separately in About. CDN and proxy access logs may still apply.",
+    "networkInfo": "You can play entirely offline. When online, the launcher checks this site for updates and sends anonymous statistics by default. Each installation reports a launch at most once a day when you tap Start. The first time you open the app after an update, it also reports the update and new version number. The reports contain no device ID, saves or playtime. We can’t tell who you are from these counts.",
+    "whyCount": "I’ll admit I’m curious how many people still come back each day to hear Lily play. Every so often the number takes me by surprise. It makes my day and reminds me why I spent all those hours bringing her back. I’m glad you’re here, too!",
+    "networkOptions": "You can turn off update checks and anonymous statistics separately in About. CDNs and proxies may keep routine access logs that include IP addresses.",
     "pendingHash": "Your APK checksum will appear here once your selected build is ready.",
     "receiving": "Downloading",
     "verified": "APK verified. Check your browser for the saved file.",
@@ -255,10 +262,12 @@ Object.assign(messages, {
     "retryApk": "重新下載 APK",
     "trust": "安全與建置資訊",
     "alerts": "為什麼安全軟體會顯示警告？",
-    "alertHelp": "原版遊戲的第三方元件與紀念版的本機診斷功能都可能觸發警告。原版也曾出現類似提示。紀念版使用獨立憑證簽署。若有疑慮，請先暫停安裝，將版本號和警告詳情傳到 Discord 或 GitHub，我們一起看看。",
+    "alertHelp": "原版也曾出現類似的安全警告。紀念版使用獨立憑證簽署。如果有疑慮，可以先看看警告內容，再決定是否安裝。也可以把下方的 GitHub 組織連結和警告內容一起交給 AI，請它幫忙讀原始碼、分析可能的原因。只看原始碼無法確認手上的 APK 是否安全。",
     "signing": "簽署憑證 SHA-256",
     "privacy": "連線說明",
-    "networkInfo": "遊戲可離線遊玩。連線時，更新檢查與統計預設開啟。啟動器會向本站檢查更新。按下啟動後，每份安裝每天最多回報一次，更新後首次開啟另回報新版本號。不傳裝置 ID、存檔或遊玩時間。可在啟動器「關於」分別關閉更新檢查與統計。CDN 和代理可能保留一般存取紀錄。",
+    "networkInfo": "紀念版可以完全離線遊玩。連線時，啟動器預設會向本站檢查更新並傳送匿名統計。按下「啟動」後，每份安裝每天最多回報一次啟動。更新後首次開啟時，還會回報一次更新和新版本號。統計不含裝置 ID、存檔或遊玩時間，單看這些數字，我們無法知道你是誰。",
+    "whyCount": "其實也有一點小小的私心。我想知道，每天還有多少人回來聽莉莉彈吉他。偶爾看到一個比想像中大得多的數字，就會特別開心，覺得花這麼多時間把她帶回來，真值得。謝謝你也回來了！",
+    "networkOptions": "你可以在啟動器的「關於」頁分別關閉更新檢查和匿名統計。CDN 和代理伺服器可能會保留包含 IP 位址的一般存取紀錄。",
     "pendingHash": "製作完成後，這裡會顯示所選 APK 的校驗值。",
     "receiving": "下載中",
     "verified": "安裝包驗證通過，請在瀏覽器中確認儲存。",
@@ -320,10 +329,12 @@ Object.assign(messages, {
     "retryApk": "APK を再ダウンロード",
     "trust": "安全性とビルド情報",
     "alerts": "セキュリティ警告が出るのはなぜ？",
-    "alertHelp": "原作に含まれる外部ライブラリや記念版の端末内診断機能が警告の原因になることがあります。原作でも同様の警告が確認されています。記念版には独自の署名を使用しています。不安な場合はインストールを中断し、バージョン番号と警告の詳細を Discord または GitHub でお知らせください。",
+    "alertHelp": "オリジナル版でも同様の警告が出たことがあります。記念版は独自の証明書で署名しています。気になる場合は警告の内容を確認してから、インストールするかどうかを決めてください。下の GitHub 組織のリンクと警告文を AI に渡して、ソースコードから考えられる原因を調べてもらうこともできます。ただし、ソースコードだけではお手元の APK の安全性は確認できません。",
     "signing": "署名証明書の SHA-256",
     "privacy": "通信について",
-    "networkInfo": "オフラインで遊べます。オンライン時の更新確認と統計送信は初期設定で有効です。更新はこのサイトに確認します。起動ボタンを押すと端末のインストールごとに1日1回まで、更新後の初回起動時には新バージョン番号を送信します。端末 ID、セーブ、プレイ時間は送りません。「情報」で更新確認と統計を個別に無効にできます。CDN やプロキシにアクセスログが残る場合があります。",
+    "networkInfo": "記念版はオフラインでも遊べます。オンライン時は初期設定で、ランチャーがこのサイトに更新を確認し、匿名の統計情報を送ります。起動ボタンを押した際に、インストールごとに 1 日 1 回まで起動を報告します。更新後に初めて開いた際には、新しいバージョン番号も報告します。端末 ID、セーブデータ、プレイ時間は含まれず、この統計だけで誰が遊んだかはわかりません。",
+    "whyCount": "実は、毎日どれくらいの人がリリーのギターを聴きに戻ってきてくれるのか、ちょっと気になっています。ときどき予想をはるかに超える数字を見て、時間をかけてリリーを連れ戻してよかったな、とうれしくなります。あなたも、おかえりなさい！",
+    "networkOptions": "更新確認と匿名統計はランチャーの「情報」で個別にオフにできます。CDN やプロキシには IP アドレスを含む通常のアクセスログが残る場合があります。",
     "pendingHash": "作成後に選択した APK のチェックサムが表示されます。",
     "receiving": "ダウンロード中",
     "verified": "APK の検証が完了しました。ブラウザで保存を確認してください。",
@@ -385,10 +396,12 @@ Object.assign(messages, {
     "retryApk": "APK 다시 다운로드",
     "trust": "보안 및 빌드 정보",
     "alerts": "보안 경고가 뜨는 이유가 뭔가요?",
-    "alertHelp": "원작의 외부 라이브러리나 기념판의 기기 내 진단 기능 때문에 경고가 뜰 수 있어요. 원작에서도 비슷한 경고가 확인됐어요. 기념판은 별도 인증서로 서명합니다. 걱정된다면 설치를 멈추고 Discord나 GitHub에 버전 번호와 경고 내용을 알려 주세요. 함께 확인해 볼게요.",
+    "alertHelp": "원작에서도 비슷한 경고가 뜬 적이 있어요. 기념판은 별도 인증서로 서명해요. 걱정된다면 경고 내용을 읽어 보고 설치할지 결정해 주세요. 아래 GitHub 조직 링크와 경고 내용을 AI에 보내 소스 코드에서 가능한 원인을 찾아 달라고 해도 좋아요. 다만 소스 코드만으로는 가지고 계신 APK가 안전한지 확인할 수 없어요.",
     "signing": "서명 인증서 SHA-256",
     "privacy": "네트워크 사용 안내",
-    "networkInfo": "오프라인으로 플레이할 수 있어요. 온라인에서는 이 사이트를 통한 업데이트 확인과 통계 전송이 기본으로 켜져 있어요. 시작 버튼을 누르면 설치당 하루 최대 한 번 실행을 알리고, 업데이트 후 처음 열 때 새 버전 번호를 보냅니다. 기기 ID, 저장 데이터, 플레이 시간은 보내지 않아요. ‘정보’에서 업데이트 확인과 통계를 각각 끌 수 있어요. CDN과 프록시에 접속 기록이 남을 수 있습니다.",
+    "networkInfo": "기념판은 오프라인에서도 즐길 수 있어요. 온라인에서는 기본적으로 런처가 이 사이트에서 업데이트를 확인하고 익명 통계를 보내요. 시작 버튼을 누르면 설치된 앱마다 하루 최대 한 번 실행 사실을 알려요. 업데이트 후 처음 열 때는 업데이트 사실과 새 버전 번호도 보내요. 기기 ID, 저장 데이터, 플레이 시간은 포함되지 않아 이 통계만으로는 누가 플레이했는지 알 수 없어요.",
+    "whyCount": "사실 매일 몇 분이나 릴리의 기타 소리를 들으러 돌아오시는지 조금 궁금했어요. 가끔 생각보다 훨씬 큰 숫자를 보면, 시간을 들여 릴리를 다시 데려오길 참 잘했다 싶어 기분이 좋아져요. 다시 찾아와 주셔서 고마워요!",
+    "networkOptions": "런처의 ‘정보’에서 업데이트 확인과 익명 통계를 따로 끌 수 있어요. CDN과 프록시에는 IP 주소가 포함된 일반 접속 기록이 남을 수 있어요.",
     "pendingHash": "제작이 끝나면 선택한 APK의 체크섬이 표시됩니다.",
     "receiving": "다운로드 중",
     "verified": "APK 확인 완료. 브라우저에서 저장을 확인하세요.",

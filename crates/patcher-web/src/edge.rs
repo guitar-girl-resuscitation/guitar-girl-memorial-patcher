@@ -72,7 +72,10 @@ pub fn manifest(path: &Path, length: u64, version: u32, suffix: &str) -> Result<
 pub async fn part(root: PathBuf, query: &str) -> Result<Response, WebError> {
     let missing = || WebError(StatusCode::NOT_FOUND, "unknown artifact part".into());
     let (cache, generation, index) = part_id(query).ok_or_else(missing)?;
-    let path = root.join(format!("{cache}.apk"));
+    let file = format!("{cache}.apk");
+    let stable = root.join("apk-cache").join(&file);
+    // A draining pre-upgrade worker may still have issued a root-level grant.
+    let path = if stable.is_file() { stable } else { root.join(file) };
     let generation = generation.to_owned();
     static ENCRYPTIONS: Semaphore = Semaphore::const_new(2);
     let permit = ENCRYPTIONS.acquire().await.map_err(internal)?;

@@ -253,11 +253,7 @@ pub(super) async fn record(State(state): State<AppState>, request: Request) -> S
             else {
                 return StatusCode::BAD_REQUEST;
             };
-            let v = &state.config.versions;
-            let current =
-                ggfm_patcher_core::AndroidVersion::deployment(v.revision, v.deployment_revision)
-                    .expect("validated at startup")
-                    .version_code;
+            let current = state.apk_version().version_code;
             if code <= 800000 || code > current || current - code > 32 {
                 return StatusCode::BAD_REQUEST;
             }

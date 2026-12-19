@@ -41,6 +41,11 @@ impl AndroidVersion {
         }
     }
 
+    /// Read an existing signed artifact identity. New builds still use deployment().
+    pub fn retained(revision: u32) -> Result<Self, VersionError> {
+        Self::resolve_with(revision, 0)
+    }
+
     /// Zero means automatic. Numbered releases cannot be relabelled by old config.
     pub fn resolve(configured: u32) -> Result<Self, VersionError> {
         let compiled = env!("GGFM_COMPILED_REVISION")

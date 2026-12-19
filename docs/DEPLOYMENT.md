@@ -48,8 +48,8 @@ Original/operator files and prepared results are immutable while running.
 Replacing them requires restarting the patcher for full validation. Per-user
 proof reads only challenged ranges, never rebuilds or hashes the entire output.
 The cache identity includes the source SHA, exact Patch commit, Server SHA/ABI,
-policy and bootstrap hashes, application ID, signer fingerprint, revision,
-compatibility manifest, apktool and patcher executable. Changing a moving
+policy and bootstrap hashes, application ID, signer fingerprint, APK epoch,
+compatibility manifest and apktool. Persist `cacheRoot/apk-cache/` across updates. Changing a moving
 Nightly label cannot accidentally reuse an older build.
 
 ## Limits and secrets
@@ -127,7 +127,8 @@ A changed Python lock gets its own private environment. Java, Android tools,
 Python and OS dependencies remain the base deployment's responsibility: an
 incompatible worker API is rejected rather than silently upgrading the OS.
 
-Each candidate reserves a monotonically increasing Android revision on disk.
+Each candidate reserves a new deployment generation. Web-only deployments
+keep the previous signed APK version and verify the cached set before serving.
 With the [stable ingress](BLUE_GREEN.md), the old worker keeps serving while the
 candidate prebuilds the optional operator XAPK under a shared OS build lock.
 After 30 seconds of stable health, new traffic switches; old challenges, tokens
