@@ -202,3 +202,51 @@ python tools/smoke-test-android.py output.apk --serial emulator-5554
 The script installs one APK, verifies the memorial package path,
 launches it, and checks that the process remains alive. It does not uninstall
 the official game or erase application data.
+
+## Daily starts and updates / 启动与更新统计
+
+The launcher uses two independent switches under About. Automatic update checks
+and launch/update statistics default to on. A GET on `/api/v1/update` never
+counts a launch. Only explicit empty POSTs count. The launcher records a daily
+Start locally after a successful response, and attempts to report the installed
+version on the first open after an upgrade. There is no background retry or
+persistent device ID. The network and reverse proxies still see normal request
+metadata. Exclude authorization headers from logs and bypass caching on /api/.
+
+On the Patcher host, read the private `cacheRoot` in the deployment config. The
+worker generates `stats-read.token` there on first start. Keep it outside the web
+root. To rotate it, atomically replace it with a private file containing a random
+32-byte secret encoded as 64 hex characters. Never put it in a URL or APK.
+
+```sh
+# Set CACHE_ROOT and ORIGIN to your private cache path and HTTPS site.
+printf 'Authorization: Bearer %s\n' "$(cat "$CACHE_ROOT/stats-read.token")" |
+  curl --fail --silent --show-error --header @- "$ORIGIN/api/v1/update?stats=1"
+```
+
+Visit `/admin` over HTTPS and paste the read-only key into the login form.
+For older managed gateways use `/#admin` (opens `/?ggfm-admin=1`). The page
+keeps the key in memory until logout or navigation. It opens on the last 30 UTC
+dates. Use All history or select an inclusive date range. Keep the private
+`cacheRoot/activity/` directory on persistent storage and include it in backups.
+Daily aggregates have no automatic expiry. The API accepts `from` and `to` as
+YYYY-MM-DD and returns up to 366 recorded days newest first. For the next page
+pass `nextTo` as `to`. Missing days have no recorded reports. Each day contains
+first and last UTC receipt times and hourly totals for starts and each upgrade
+version. No individual event history is kept. Counts are best effort. Offline devices, opt-outs,
+missed responses, reinstalls and fabricated requests can affect the totals.
+The public write path is rate limited but does not identify or authenticate players.
+
+启动器「关于」里有两个独立开关，默认开启。点击启动后，每份安装每天成功上报一次。
+更新后首次打开时另报新版本号，首次安装不计更新。统计不收集设备标识、游戏时长或存档。
+普通检查更新不会计入统计。代理仍可能记录 IP 等访问信息。
+
+用 HTTPS 打开 `/admin`，旧网关使用 `/#admin`（跳转到 `/?ggfm-admin=1`）。
+首次启动新版服务后，将私有 `cacheRoot/stats-read.token` 的内容填入登录框。
+密钥仅存在当前页面内存中，退出或刷新后需重新输入。请勿放入网址、安装包或公开目录。
+默认显示近 30 天，可查全部历史或按日期筛选。请持久化并备份 `cacheRoot/activity/`。
+每日汇总长期保留，按服务器收到请求的 UTC 时间记录首次、末次和每小时次数，不保存个人轨迹。
+接口支持 `from`、`to`（YYYY-MM-DD，含首尾），每页最多 366 个有数据的日期，倒序排列。
+用返回的 `nextTo` 作为下一页的 `to`，直到其为 null。
+`starts` 是启动上报数，`upgrades` 按新版本号列出更新后首次打开的上报数。
+这两个指标只适合观察趋势。离线、关闭统计、重装或伪造请求都会影响结果。

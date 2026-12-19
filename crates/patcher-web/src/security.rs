@@ -550,6 +550,7 @@ async fn protect_inner(security: Arc<Security>, mut request: Request, next: Next
             None,
         ));
     }
+    let activity = request.method() == axum::http::Method::POST && request.uri().path() == "/api/v1/update";
     let response = if let Some(r) = denied {
         r
     } else if matches!(class, Class::Upload) {
@@ -561,8 +562,10 @@ async fn protect_inner(security: Arc<Security>, mut request: Request, next: Next
         }
     };
     security.failed(ip, response.status(), Instant::now());
-    tracing::info!(target: "ggfm_security", client_ip = %ip, operation = class.label(),
-                   status = response.status().as_u16(), "request completed");
+    if !activity {
+        tracing::info!(target: "ggfm_security", client_ip = %ip, operation = class.label(),
+                       status = response.status().as_u16(), "request completed");
+    }
     // A slow download still owns its slots after response headers are returned.
     // Dropping/cancelling the body releases both leases. No unbounded queue.
     let (parts, body) = response.into_parts();

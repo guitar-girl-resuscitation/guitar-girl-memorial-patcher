@@ -18,6 +18,7 @@ pub struct PatchPlan {
     pub application_label: String,
     pub signer_fingerprint: String,
     pub cache_key: String,
+    pub game_build: String,
     /// HTTPS deployment origin, supplied only after web security validation.
     pub update_origin: Option<String>,
     pub deployment_revision: Option<u32>,
@@ -37,6 +38,13 @@ pub enum PlanError {
 }
 
 impl PatchPlan {
+    /// Bump this only when a Patcher change requires players to reinstall.
+    /// Web/UI and deployment revisions deliberately do not participate.
+    pub fn game_build(patch: &str, server: &str) -> String {
+        const APK_EPOCH: u32 = 1;
+        hex::encode(Sha256::digest(format!("ggfm/{APK_EPOCH}\0{patch}\0{server}")))
+    }
+
     pub fn create(
         package: &VerifiedPackage,
         manifest: &CompatibilityManifest,
@@ -80,6 +88,7 @@ impl PatchPlan {
             application_label: manifest.output.label.clone(),
             signer_fingerprint: artifacts.signer_fingerprint.clone(),
             cache_key,
+            game_build: Self::game_build(&artifacts.patch_commit, &artifacts.server_version),
             update_origin: None,
             deployment_revision: None,
             stages: vec![

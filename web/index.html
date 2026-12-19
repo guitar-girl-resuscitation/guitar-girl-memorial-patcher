@@ -44,7 +44,7 @@ button:enabled:hover,a.button:hover{background:var(--green)}
 .actions{margin-top:20px}.actions button{width:100%}
 #status{padding:13px 24px;background:var(--bar);color:var(--green);font:14px/1.6 var(--mono);overflow-wrap:anywhere}
 #status:before{content:'> ';color:var(--pink)}#status.error{color:#ffadad}
-#status.complete{display:flex;flex-direction:column;gap:14px}#status.complete:before{display:none}#status.complete p{color:var(--green);margin:0}
+#status.complete{display:flex;flex-direction:column;gap:14px}#status.complete:before{display:none}#status.complete p{color:var(--green);margin:0}#status.complete.error p{color:inherit}
 ol{list-style:none;counter-reset:step;padding:0;margin:0}
 li{position:relative;padding-left:33px;counter-increment:step}
 li+li{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
@@ -57,6 +57,10 @@ aside{display:grid;gap:18px;grid-column:2;grid-row:1/4;min-width:0}
 summary{font-weight:bold;color:var(--violet)}.version-note,small,footer p{font-size:13px}
 #versions article{display:grid;grid-template-columns:1fr auto;padding:9px 0;border-bottom:1px solid var(--line);font:14px/1.5 var(--mono)}
 small{grid-column:1/-1;color:var(--muted)}code{color:var(--green);overflow-wrap:anywhere}#hash{display:block;font-size:12px;margin-top:12px}
+.transparency{padding:0 20px 14px}.transparency details{padding:0 0 14px;border:0;border-bottom:1px solid var(--line)}
+.transparency summary{padding-top:14px;cursor:pointer}.transparency h3{margin-top:14px;font-size:14px}
+.transparency p{font-size:14px;line-height:1.65}.transparency small,.transparency code{display:block;font-size:13px}
+.transparency code{user-select:all;margin:4px 0 12px}
 footer{padding:17px 0 28px}footer a{float:right;margin-left:12px}
 @media(max-width:800px){
 header{flex-wrap:wrap;gap:4px;padding:12px 0}nav{order:3;width:100%;gap:14px;overflow-x:auto;white-space:nowrap}
@@ -83,7 +87,19 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <select id="abi" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select></div>
 <p id="hint" aria-live="polite"></p>
 <div class="actions"><button id="upload" disabled></button></div></div>
-<div id="status" role="status"></div></section>
+<div id="status" role="status"></div>
+<div class="transparency">
+<details><summary data-i18n="trust"></summary>
+<h3 data-i18n="alerts"></h3><p data-i18n="alertHelp"></p>
+<p id="awaitBuild" data-i18n="pendingHash"></p>
+<div id="artifact" hidden><small>APK SHA-256</small><code id="apkDigest"></code>
+<small data-i18n="signing"></small><code id="certificate"></code></div>
+<div class="links"><a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-server">Server ↗</a>
+<a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-patch">Patch ↗</a>
+<a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-patcher">Patcher ↗</a></div>
+</details>
+<h3 data-i18n="privacy"></h3><p data-i18n="networkInfo"></p>
+</div></section>
 <aside><section class="guide" id="guide"><h2><span class="tag">GUIDE /</span><span data-i18n="guide">从原版到纪念版</span></h2><ol>
 <li><h3 data-i18n="step1">准备原版 XAPK</h3><p data-i18n="get">需要 Android 最终版 Guitar Girl 8.0.0 的完整、未修改 XAPK。先找找自己的下载备份；也可以在 APKPure 等应用目录核对游戏名和版本。请使用你有权使用的副本。</p></li>
 <li><h3><a href="#patcher" data-i18n="step2">制作并下载</a></h3><p data-i18n="make">在本页选择原包。版本符合要求后，点「制作纪念版」，再点出现的下载按钮，把纪念版 APK 保存到手机。</p></li>
@@ -108,6 +124,15 @@ const messages={
     "mismatch": "版本不匹配，请选择未修改的 8.0.0 原版 XAPK。",
     "retry": "请在 {seconds} 秒后重试",
     "download": "下载已完成的纪念版 APK",
+    "retryApk": "重新下载 APK",
+    "trust": "安全与构建信息",
+    "alerts": "为什么有些安全软件会提醒我？",
+    "alertHelp": "原版游戏里的第三方组件和纪念版的本地诊断功能，都可能触发安全提醒。原版也曾出现类似提示。纪念版使用独立证书签名。如果你有疑虑，请先暂停安装，把版本号和警告详情发到 Discord 或 GitHub，我们一起看看。",
+    "signing": "签名证书 SHA-256",
+    "privacy": "联网说明",
+    "networkInfo": "游戏可离线游玩。联网时，更新检查和统计默认开启。启动器向本站检查更新，每台设备上的每份安装每天仅在点启动后计一次。更新后首次打开还会报告新版本号。不传设备 ID、存档或游戏时长。两项可在启动器「关于」页分别关闭。CDN 和代理可能保留常规访问日志。",
+    "pendingHash": "选择架构并完成制作后，这里会显示对应 APK 的校验值。",
+    "corrupt": "下载内容校验失败，请重新下载。请勿安装未完成的文件。",
     "done": "Patch 已完成。下载链接十分钟内有效，可重试。",
     "verifying": "正在确认原包并准备纪念版……",
     "badChallenge": "无效的校验挑战",
@@ -157,6 +182,15 @@ const messages={
     "mismatch": "Version mismatch. Choose the unmodified 8.0.0 XAPK.",
     "retry": "Retry in {seconds} seconds",
     "download": "Download the Memorial Build APK",
+    "retryApk": "Retry APK download",
+    "trust": "Security & build details",
+    "alerts": "Why might I see a security warning?",
+    "alertHelp": "Third-party code in the original game and local diagnostics in this build can trigger alerts. Similar warnings have appeared for the original game. This build uses a separate signing certificate. If you’re unsure, pause installation and share the version and warning details on Discord or GitHub. We’ll help you check.",
+    "signing": "Signing certificate SHA-256",
+    "privacy": "Online features",
+    "networkInfo": "Play offline anytime. Update checks and statistics are on by default when online. The launcher checks this site for updates. Each installation reports up to one Start per day and the new version on first open after an update. No device ID, saves or playtime are sent. Switch off updates and statistics separately in About. CDN and proxy access logs may still apply.",
+    "pendingHash": "Your APK checksum will appear here once your selected build is ready.",
+    "corrupt": "Download verification failed. Download again and discard the incomplete file.",
     "done": "Patch complete. The download link is valid for ten minutes and supports retries.",
     "verifying": "Checking your package and preparing the build…",
     "badChallenge": "Invalid verification challenge",
@@ -210,6 +244,15 @@ Object.assign(messages, {
     "mismatch": "版本不符，請選擇未修改的 8.0.0 原版 XAPK。",
     "retry": "請在 {seconds} 秒後再試",
     "download": "下載紀念版 APK",
+    "retryApk": "重新下載 APK",
+    "trust": "安全與建置資訊",
+    "alerts": "為什麼安全軟體會顯示警告？",
+    "alertHelp": "原版遊戲的第三方元件與紀念版的本機診斷功能都可能觸發警告。原版也曾出現類似提示。紀念版使用獨立憑證簽署。若有疑慮，請先暫停安裝，將版本號和警告詳情傳到 Discord 或 GitHub，我們一起看看。",
+    "signing": "簽署憑證 SHA-256",
+    "privacy": "連線說明",
+    "networkInfo": "遊戲可離線遊玩。連線時，更新檢查與統計預設開啟。啟動器會向本站檢查更新。按下啟動後，每份安裝每天最多回報一次，更新後首次開啟另回報新版本號。不傳裝置 ID、存檔或遊玩時間。可在啟動器「關於」分別關閉更新檢查與統計。CDN 和代理可能保留一般存取紀錄。",
+    "pendingHash": "製作完成後，這裡會顯示所選 APK 的校驗值。",
+    "corrupt": "下載內容驗證失敗，請重新下載，勿安裝未完成的檔案。",
     "done": "補丁已套用。下載連結十分鐘內有效，可重新嘗試。",
     "verifying": "正在確認原版安裝檔並準備紀念版……",
     "badChallenge": "檔案驗證要求無效",
@@ -262,6 +305,15 @@ Object.assign(messages, {
     "mismatch": "バージョンが一致しません。未改変のオリジナル版 8.0.0 XAPK を選んでください。",
     "retry": "{seconds} 秒後にもう一度お試しください",
     "download": "記念版 APK をダウンロード",
+    "retryApk": "APK を再ダウンロード",
+    "trust": "安全性とビルド情報",
+    "alerts": "セキュリティ警告が出るのはなぜ？",
+    "alertHelp": "原作に含まれる外部ライブラリや記念版の端末内診断機能が警告の原因になることがあります。原作でも同様の警告が確認されています。記念版には独自の署名を使用しています。不安な場合はインストールを中断し、バージョン番号と警告の詳細を Discord または GitHub でお知らせください。",
+    "signing": "署名証明書の SHA-256",
+    "privacy": "通信について",
+    "networkInfo": "オフラインで遊べます。オンライン時の更新確認と統計送信は初期設定で有効です。更新はこのサイトに確認します。起動ボタンを押すと端末のインストールごとに1日1回まで、更新後の初回起動時には新バージョン番号を送信します。端末 ID、セーブ、プレイ時間は送りません。「情報」で更新確認と統計を個別に無効にできます。CDN やプロキシにアクセスログが残る場合があります。",
+    "pendingHash": "作成後に選択した APK のチェックサムが表示されます。",
+    "corrupt": "ダウンロードの検証に失敗しました。不完全なファイルを削除し、もう一度ダウンロードしてください。",
     "done": "記念版ができました。ダウンロードリンクは10分間有効で、その間は再試行できます。",
     "verifying": "元のファイルを確認して記念版を準備中…",
     "badChallenge": "ファイル確認のリクエストが無効です",
@@ -314,6 +366,15 @@ Object.assign(messages, {
     "mismatch": "버전이 맞지 않아요. 수정하지 않은 8.0.0 원본 XAPK를 선택해 주세요.",
     "retry": "{seconds}초 후에 다시 시도해 주세요",
     "download": "기념판 APK 다운로드",
+    "retryApk": "APK 다시 다운로드",
+    "trust": "보안 및 빌드 정보",
+    "alerts": "보안 경고가 뜨는 이유가 뭔가요?",
+    "alertHelp": "원작의 외부 라이브러리나 기념판의 기기 내 진단 기능 때문에 경고가 뜰 수 있어요. 원작에서도 비슷한 경고가 확인됐어요. 기념판은 별도 인증서로 서명합니다. 걱정된다면 설치를 멈추고 Discord나 GitHub에 버전 번호와 경고 내용을 알려 주세요. 함께 확인해 볼게요.",
+    "signing": "서명 인증서 SHA-256",
+    "privacy": "네트워크 사용 안내",
+    "networkInfo": "오프라인으로 플레이할 수 있어요. 온라인에서는 이 사이트를 통한 업데이트 확인과 통계 전송이 기본으로 켜져 있어요. 시작 버튼을 누르면 설치당 하루 최대 한 번 실행을 알리고, 업데이트 후 처음 열 때 새 버전 번호를 보냅니다. 기기 ID, 저장 데이터, 플레이 시간은 보내지 않아요. ‘정보’에서 업데이트 확인과 통계를 각각 끌 수 있어요. CDN과 프록시에 접속 기록이 남을 수 있습니다.",
+    "pendingHash": "제작이 끝나면 선택한 APK의 체크섬이 표시됩니다.",
+    "corrupt": "다운로드 검증에 실패했습니다. 불완전한 파일을 삭제하고 다시 다운로드하세요.",
     "done": "기념판이 완성됐어요. 다운로드 링크는 10분 동안 유효하며, 그동안 다시 시도할 수 있어요.",
     "verifying": "원본 파일을 확인하고 기념판을 준비하는 중…",
     "badChallenge": "파일 확인 요청이 올바르지 않아요",
@@ -450,7 +511,16 @@ try {
   if (Object.hasOwn(messages, saved)) language = saved;
 } catch {}
 function t(key,args={}){return (messages[language][key]||messages.en[key]||key).replace(/\{(\w+)\}/g,(_,name)=>String(args[name]??''))}
-function show(key,args={}){statusKey=key;statusArgs=args;completed=null;status.className=['failed','loadFailed','mismatch'].includes(key)?'error':'';status.textContent=t(key,args)}
+function artifactInfo(result){
+  const valid=s=>/^[0-9a-f]{64}$/i.test(s||'');
+  const signer=(result?.signerSha256||'').replaceAll(':','');
+  const ready=valid(result?.apkSha256)&&valid(signer);
+  $('artifact').hidden=!ready;
+  $('awaitBuild').hidden=ready;
+  $('apkDigest').textContent=ready?result.apkSha256:'';
+  $('certificate').textContent=ready?signer:'';
+}
+function show(key,args={}){artifactInfo(null);statusKey=key;statusArgs=args;completed=null;status.className=['failed','loadFailed','mismatch'].includes(key)?'error':'';status.textContent=t(key,args)}
 function renderVersions(){const cards=['server','patch','patcher'].map(key=>{const card=document.createElement('article'),name=document.createElement('strong'),hash=document.createElement('code'),date=document.createElement('small');name.textContent=key==='server'?'Built-in Server':key==='patch'?'Patch':'Patcher';const value=health?.components?.[key];const commit=/^[0-9a-f]{40}$/i.test(value?.commit||'')?value.commit:'';hash.textContent=commit?commit.slice(0,7):t(health?'unknownVersion':'versionsPending');hash.title=commit;const parsed=value?.sourceUpdatedAt?new Date(value.sourceUpdatedAt):null;date.textContent=parsed&&!Number.isNaN(parsed.valueOf())?parsed.toISOString().replace('T',' ').replace('.000Z',' UTC'):t('unknownVersion');card.replaceChildren(name,hash,date);return card});$('versions').replaceChildren(...cards)}
 function renderLanguage(){document.documentElement.lang=language==='zh'?'zh-Hans':language;$('language').value=language;$('language').setAttribute('aria-label', {zh:'语言','zh-Hant':'語言',ja:'言語',ko:'언어',en:'Language'}[language]);document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));if(!file)$('filename').textContent=t('none');$('upload').textContent=t(health?(health.prebuiltEnabled?'verifyButton':'uploadButton'):'loading');progress.setAttribute('aria-label',t('progress'));renderVersions();renderMode();if(completed)download(completed);else status.textContent=t(statusKey,statusArgs)}
 $('language').onchange=()=>{language=$('language').value;try{localStorage.setItem('ggfm.language',language)}catch{}renderLanguage()};
@@ -473,7 +543,11 @@ function markPage(){
   }
 }
 if(typeof window!=='undefined'){
-  markPage();window.addEventListener('hashchange',markPage);
+  function adminLink(){
+    if(location.hash==='#admin')location.replace('/?ggfm-admin=1');
+    else markPage();
+  }
+  adminLink();window.addEventListener('hashchange',adminLink);
   const drop=$('drop');
   for(const name of ['dragover','dragleave','drop'])drop.addEventListener(name,e=>{
     e.preventDefault();drop.classList.toggle('over',name==='dragover');
@@ -486,10 +560,9 @@ renderLanguage();
 // Register early, while the user selects and verifies their source. A normal
 // navigation still downloads directly if the browser does not support workers.
 if ('serviceWorker' in navigator && globalThis.crypto?.subtle) {
-  navigator.serviceWorker.register('/?ggfm-sw=2', {scope:'/api/v1/download/', updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('/?ggfm-sw=3', {scope:'/api/v1/download/', updateViaCache:'none'}).catch(()=>{});
 }
-class SHA256{constructor(){this.h=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);this.b=new Uint8Array(64);this.n=0;this.p=0}block(x){const k=SHA256.k,w=new Uint32Array(64);for(let i=0;i<16;i++)w[i]=(x[i*4]<<24)|(x[i*4+1]<<16)|(x[i*4+2]<<8)|x[i*4+3];for(let i=16;i<64;i++){let a=w[i-15],b=w[i-2];w[i]=(((a>>>7|a<<25)^(a>>>18|a<<14)^(a>>>3))+w[i-16]+((b>>>17|b<<15)^(b>>>19|b<<13)^(b>>>10))+w[i-7])>>>0}let[a,b,c,d,e,f,g,h]=this.h;for(let i=0;i<64;i++){let s1=(e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7),ch=(e&f)^(~e&g),t1=(h+s1+ch+k[i]+w[i])>>>0,s0=(a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10),maj=(a&b)^(a&c)^(b&c),t2=(s0+maj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0}let q=[a,b,c,d,e,f,g,h];for(let i=0;i<8;i++)this.h[i]=(this.h[i]+q[i])>>>0}update(x){this.n+=x.length;for(let i=0;i<x.length;i++){this.b[this.p++]=x[i];if(this.p===64){this.block(this.b);this.p=0}}}hex(){const bits=this.n*8;this.b[this.p++]=0x80;if(this.p>56){while(this.p<64)this.b[this.p++]=0;this.block(this.b);this.p=0}while(this.p<56)this.b[this.p++]=0;const hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=3;i>=0;i--)this.b[this.p++]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)this.b[this.p++]=(lo>>>(i*8))&255;this.block(this.b);return[...this.h].map(v=>v.toString(16).padStart(8,'0')).join('').toUpperCase()}}
-SHA256.k=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+/* SHA256_INLINE */
 async function hashFile(f,generation){const s=new SHA256(),size=4*1024*1024;for(let o=0;o<f.size;o+=size){if(generation!==selection)throw Error('selection changed');s.update(new Uint8Array(await f.slice(o,o+size).arrayBuffer()));progress.value=Math.min(1,(o+size)/f.size);await new Promise(requestAnimationFrame)}return s.hex()}
 function enable(ok){$('upload').disabled=!ok||busy||!health}
 source.onchange=async()=>{
@@ -525,7 +598,31 @@ source.onchange=async()=>{
 async function json(url,opt){const r=await fetch(url,opt),b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
 // Old workers intercept queryless links and label every stream as XAPK.
 // The format marker lets the server handle a click during worker replacement.
-function download(result){completed=result;const message=document.createElement('p');message.textContent=t('done');const a=document.createElement('a');a.href=`/api/v1/download/${encodeURIComponent(result.downloadToken)}?ggfm-apk=1`;a.className='button';a.textContent=t('download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'');status.className='complete';status.replaceChildren(message,a);renderMode()}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
+  if (event.data?.type !== 'ggfm-integrity-failed' || !completed?.check ||
+      event.data.check !== completed.check) return;
+  completed.integrityFailed=true;
+  download(completed);
+});
+function download(result){
+  if (!result.check && globalThis.crypto?.getRandomValues)
+    result.check=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+  completed=result;
+  artifactInfo(result);
+  const message=document.createElement('p');
+  const a=document.createElement('a');
+  a.href=`/api/v1/download/${encodeURIComponent(result.downloadToken)}?ggfm-apk=2`+(result.check?'&check='+result.check:'');
+  a.className='button';
+  function renderDownload(){
+    message.textContent=t(result.integrityFailed?'corrupt':'done');
+    a.textContent=t(result.integrityFailed?'retryApk':'download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'');
+    status.className=result.integrityFailed?'complete error':'complete';
+  }
+  a.onclick=()=>{result.integrityFailed=false;renderDownload()};
+  renderDownload();
+  status.replaceChildren(message,a);
+  renderMode();
+}
 async function prepareDownload(result) {
   const mode = $('abi').value || 'standard';
   const query = mode === 'standard' ? '' : '?abi=' + encodeURIComponent(mode);

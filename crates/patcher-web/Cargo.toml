@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+subtle = "2.6"
+time = "0.3"
 aes-gcm = "0.10"
 axum.workspace = true
 ggfm-patcher-core = { path = "../patcher-core" }

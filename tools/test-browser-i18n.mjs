@@ -15,7 +15,7 @@ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},replaceChildren(...children){this.children=children}}}
 async function page(browserLanguage, stored, blocked=false, prebuilt=true){
  const nodes=new Map();
- for(const id of ['source','status','progress','language','filename','upload','hash','versions','abi','hint','rev','drop'])nodes.set(id,element());
+ for(const id of ['source','status','progress','language','filename','upload','hash','versions','abi','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
@@ -42,13 +42,15 @@ en.context.fetch=async(url,options)=>{
  assert.equal(url,'/api/v1/download/one-use-token');
  assert.equal(options.method,'POST');
  exchanges++;
- return {ok:true,json:async()=>({downloadToken:'transfer-link'})};
+ return {ok:true,json:async()=>({downloadToken:'transfer-link',apkSha256:'A'.repeat(64),signerSha256:'B'.repeat(64)})};
 };
 await vm.runInContext('prepareDownload({downloadToken:"one-use-token",transferSupported:true})',en.context);
 assert.equal(en.nodes.get('status').className,'complete');
+assert.equal(en.nodes.get('apkDigest').textContent,'A'.repeat(64));
+assert.equal(en.nodes.get('certificate').textContent,'B'.repeat(64));
 assert.equal(en.nodes.get('status').children.length,2);
 const url=en.nodes.get('status').children[1].href;
-assert.equal(url,'/api/v1/download/transfer-link?ggfm-apk=1');
+assert.equal(url,'/api/v1/download/transfer-link?ggfm-apk=2');
 en.nodes.get('language').value='zh';en.nodes.get('language').onchange();
 assert.equal(en.storage.value,'zh');
 assert.equal(en.document.documentElement.lang,'zh-Hans');
@@ -83,6 +85,7 @@ assert.equal((await page('ja-JP','zh-Hant')).document.documentElement.lang,'zh-H
 for (const abi of ['armeabi-v7a','arm64-v8a']) {
   en.nodes.get('abi').value=abi;
   en.nodes.get('abi').onchange();
+  assert.equal(en.nodes.get('artifact').hidden,true);
   assert.equal(en.nodes.get('hint').className,'warn');
   en.context.fetch=async url=>{
     assert.equal(url,'/api/v1/download/t?abi='+abi);

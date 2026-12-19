@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>访问统计 · Guitar Girl Memorial</title>
+<style>
+:root{color-scheme:dark;--ink:#f4eefa;--panel:#191621;--line:#40354e;--pink:#f5acce;--green:#8cdebd;--muted:#bfb2cc;--mono:Consolas,monospace}
+*{box-sizing:border-box;border-radius:0}body{margin:0;background:#100e17;color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+header,main{width:min(960px,92%);margin:auto}header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{min-height:76px;border-bottom:1px solid var(--line);font:bold 16px var(--mono)}
+a{color:var(--pink);text-decoration:none}header span{color:var(--muted);margin-right:auto}main{padding:26px 0 60px}
+h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:17px}p,small,label{color:var(--muted)}p{margin:8px 0 16px}
+button,input{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;color:var(--ink);background:#100e17;border:1px solid var(--line)}
+button,summary{cursor:pointer}button.primary{color:#100e17;background:var(--pink);font-weight:bold}button:hover{border-color:var(--green)}button:disabled{opacity:.55}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#auth,.card,details{background:var(--panel);border:1px solid var(--line)}
+#auth{max-width:480px;margin:8vh auto 0;padding:26px}#auth input,#auth button{display:block;width:100%;margin-top:10px}
+#message{margin:14px auto;color:#ffc47e;max-width:480px}#filter{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+#filter input{display:block;width:100%;margin-top:5px}#filter label{min-width:0;flex:1 1 165px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.card{padding:16px}.card strong{display:block;font: bold 28px var(--mono);color:var(--green);margin-top:5px;overflow-wrap:anywhere}
+details{margin:8px 0}summary{padding:14px;font:15px var(--mono)}summary::marker{color:var(--pink)}
+summary span{display:inline-block;width:30%}summary span:last-child{color:var(--pink)}
+.entry{border-top:1px solid var(--line);padding:16px}
+.entry strong{font: bold 16px var(--mono);color:var(--green)}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end}
+.hour{min-width:0;text-align:center;font:12px var(--mono);color:var(--muted)}
+.hour i{display:block;background:var(--green);margin:4px 0;height:var(--height)}
+#pager{margin-top:16px}#range{margin-left:auto;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:610px){header{font-size:13px;gap:8px}#auth{padding:18px}#cards{gap:6px}.card{padding:9px}.card strong{font-size:19px}summary{font-size:13px;padding:12px 6px}summary span:first-child{width:36%}summary span{width:28%}.hours{grid-template-columns:repeat(6,1fr);row-gap:12px}#filter button{flex:1}#filter label{flex-basis:100%}}
+</style></head>
+<body>
+<header><a href="/">Guitar Girl</a><span>/ ADMIN</span><button id="logout" hidden>退出</button></header>
+<main>
+<form id="auth" autocomplete="off">
+<h1>查看统计</h1>
+<p>使用部署端的只读密钥。刷新或关闭页面后需重新输入。</p>
+<label>访问密钥<input id="key" type="password" autocomplete="off" required spellcheck="false" maxlength="128" placeholder="stats-read.token"></label>
+<button class="primary" id="login">登录</button>
+</form>
+<div role="status" id="message"></div>
+<section id="dashboard" hidden>
+<div class="row"><h1>启动与更新</h1><span id="range"></span></div>
+<p>按服务器收到上报的 UTC 日期统计。每份安装每天最多成功报告一次启动。更新按新版本首次打开计数，不能代表独立玩家数。</p>
+<form id="filter">
+<label>从<input type="date" id="from" min="1970-01-01"></label>
+<label>至（含当天）<input type="date" id="to" min="1970-01-01"></label>
+<button class="primary">查询</button><button id="recent" type="button">近 30 天</button><button type="button" id="all">全部历史</button>
+</form>
+<div id="cards"></div>
+<h2>每日记录</h2>
+<p>展开查看各版本的首次、末次上报和每小时数量。只列有记录的日期，每页最多 366 天。</p>
+<div id="days"></div>
+<div class="row" id="pager"><button id="prev">较新记录</button><button id="next">更早记录</button></div>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let token='', pending, pageEnds=[], nextTo=null, start='', end='';
+function node(tag,value,cls){
+  const el=document.createElement(tag);
+  if(value!==undefined)el.textContent=value;
+  if(cls)el.className=cls;
+  return el;
+}
+function recent(){
+  const now=Date.now();
+  $('from').value=new Date(now-29*86400000).toISOString().slice(0,10);
+  $('to').value=new Date(now).toISOString().slice(0,10);
+}
+function clearReport(){
+  $('days').replaceChildren();$('cards').replaceChildren();$('range').textContent='';
+  $('prev').disabled=true;$('next').disabled=true;nextTo=null;
+}
+function logout(){
+  pending?.abort();pending=null;token='';pageEnds=[];clearReport();
+  $('key').value='';$('login').disabled=false;$('dashboard').hidden=true;
+  $('logout').hidden=true;$('auth').hidden=false;$('message').textContent='';
+}
+function timing(label,total,times){
+  const wrap=node('div',undefined,'entry');
+  wrap.append(node('strong',label+' × '+total));
+  if(!times?.firstAt){wrap.append(node('p','无时间记录'));return wrap}
+  wrap.append(node('p','首次 '+times.firstAt.slice(11,19)+' · 末次 '+times.lastAt.slice(11,19)+' UTC'));
+  const chart=node('div',undefined,'hours'), max=Math.max(1,...times.hourly);
+  times.hourly.forEach((n,h)=>{
+    const col=node('div',undefined,'hour'),bar=node('i');
+    bar.style.setProperty('--height',(n?Math.max(2,56*n/max):1)+'px');
+    if(!n)bar.style.background='var(--line)';
+    col.setAttribute('aria-label',h+' 时 '+n+' 次');
+    col.append(node('span',String(n)),bar,node('span',String(h).padStart(2,'0')));
+    chart.append(col);
+  });
+  wrap.append(chart);return wrap;
+}
+function render(data){
+  const days=data.days;
+  if(data.timezone!=='UTC'||!Array.isArray(days))throw Error('unsupported');
+  clearReport();
+  let starts=0,updates=0;
+  for(const day of days){
+    const versions=Object.entries(day.upgrades);
+    const count=versions.reduce((sum,[,v])=>sum+v,0);
+    starts+=day.starts;updates+=count;
+    const detail=node('details'),summary=node('summary');
+    summary.append(node('span',day.date),node('span','启动 '+day.starts),node('span','更新 '+count));
+    detail.append(summary);
+    detail.ontoggle=()=>{
+      if(!detail.open||detail.children.length>1)return;
+      if(day.partialTiming)detail.append(node('p','部分历史记录只有总数，时间和小时分布仅包含有时间的记录。'));
+      if(day.starts)detail.append(timing('启动',day.starts,day.startTimes));
+      for(const [code,n] of versions)detail.append(timing('更新至 '+code,n,day.upgradeTimes[code]));
+    };
+    $('days').append(detail);
+  }
+  if(!days.length)$('days').append(node('p','此范围暂无上报。'));
+  for(const [label,n] of [['本页天数',days.length],['本页启动',starts],['本页更新',updates]]){
+    const card=node('div',undefined,'card');card.append(node('small',label),node('strong',n));$('cards').append(card);
+  }
+  $('range').textContent=days.length?days.at(-1).date+' — '+days[0].date+' UTC':'UTC';
+  nextTo=data.nextTo;
+  $('prev').disabled=pageEnds.length<=1;$('next').disabled=!nextTo;
+  $('dashboard').hidden=false;$('logout').hidden=false;$('auth').hidden=true;
+}
+async function load(ends){
+  pending?.abort();
+  const op=pending=new AbortController();
+  const q=new URLSearchParams({stats:'1'});
+  if(start)q.set('from',start);
+  if(ends.at(-1))q.set('to',ends.at(-1));
+  $('message').textContent='查询中…';$('login').disabled=true;
+  try{
+    const response=await fetch('/api/v1/update?'+q,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:op.signal});
+    if(pending!==op)return;
+    if(response.status===401){logout();$('message').textContent='密钥无效，请重新输入。';return}
+    if(!response.ok)throw Error(String(response.status));
+    const data=await response.json();
+    if(pending!==op)return;
+    pageEnds=ends;render(data);$('message').textContent='';
+  }catch(e){
+    if(pending===op){clearReport();$('message').textContent='查询失败，请检查服务状态或日期范围后重试。'}
+  }finally{if(pending===op){$('login').disabled=false;pending=null}}
+}
+function query(){
+  start=$('from').value;end=$('to').value;
+  if(start&&end&&start>end){$('message').textContent='开始日期不能晚于结束日期。';return}
+  load([end]);
+}
+$('auth').onsubmit=e=>{e.preventDefault();token=$('key').value.trim();$('key').value='';recent();query()};
+$('filter').onsubmit=e=>{e.preventDefault();query()};
+$('recent').onclick=()=>{recent();query()};
+$('all').onclick=()=>{$('from').value='';$('to').value='';query()};
+$('prev').onclick=()=>{if(pageEnds.length>1)load(pageEnds.slice(0,-1))};
+$('next').onclick=()=>{if(nextTo)load([...pageEnds,nextTo])};
+$('logout').onclick=logout;
+window.addEventListener('pagehide',logout);
+</script></body></html>

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import {webcrypto as crypto} from 'node:crypto';
+import {createHash, webcrypto as crypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const size = 16 * 1024 * 1024;
 const pieces = [new Uint8Array(size).fill(17), Uint8Array.of(2, 3, 5, 7)];
 const key = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
-const manifest = {schema:1, cache:'A'.repeat(64), generation:'B'.repeat(64),
+const hash = createHash('sha256').update(pieces[0]).update(pieces[1]).digest('hex').toUpperCase();
+const manifest = {schema:1, sha256:hash, cache:'A'.repeat(64), generation:'B'.repeat(64),
   key:Buffer.from(await crypto.subtle.exportKey('raw',key)).toString('hex'),
   size:size+4, partSize:size, versionCode:800041};
 const tickets = new Set(['fresh','second','damaged']);
@@ -27,16 +28,20 @@ async function fetch(url) {
   return new Response(edge.get(url));
 }
 const handlers = {};
-const env = vm.createContext({self:{location:{origin:'https://example.com'},addEventListener(name,fn){handlers[name]=fn;}}, crypto, fetch, URL, Response, Uint8Array,
+const messages=[];
+const clients={matchAll:async()=>[{postMessage:m=>messages.push(m)}]};
+const env = vm.createContext({self:{clients,location:{origin:'https://example.com'},addEventListener(name,fn){handlers[name]=fn;}}, crypto, fetch, URL, Response, Uint8Array,
   DataView, ReadableStream, AbortController, setTimeout});
+vm.runInContext(readFileSync(new URL('../web/sha256.js',import.meta.url),'utf8'),env);
 vm.runInContext(readFileSync(new URL('../web/download-sw.js',import.meta.url),'utf8'),env);
-function redeem(t,query='?ggfm-apk=1'){
+function redeem(t,query='?ggfm-apk=2'){
   let stream;
   handlers.fetch({request:{url:'https://example.com/api/v1/download/'+t+query,method:'GET',
     signal:new AbortController().signal},respondWith(response){stream=response;}});
   return stream;
 }
 assert.equal(redeem('fresh',''),undefined);
+assert.equal(redeem('fresh','?ggfm-apk=1'),undefined);
 assert.equal(redeem('fresh','?ggfm-manifest=1'),undefined);
 for (const t of ['fresh','second']) {
   const response = await redeem(t);
@@ -54,6 +59,20 @@ for (const suffix of ['-armeabi-v7a','-arm64-v8a']) {
   await response.arrayBuffer();
 }
 delete manifest.suffix;
+// Authenticated, intact parts belonging to an unexpected completed APK.
+tickets.add('wrong');
+manifest.sha256='0'.repeat(64);
+const check='f'.repeat(24);
+const stream=(await redeem('wrong','?ggfm-apk=2&check='+check)).body.getReader();
+assert.equal((await stream.read()).value.length,size);
+await assert.rejects(stream.read(),/checksum mismatch/);
+assert.equal(messages.length,1);
+assert.equal(messages[0].type,'ggfm-integrity-failed');
+assert.equal(messages[0].check,check);
+tickets.add('missing');
+delete manifest.sha256;
+await assert.rejects(redeem('missing'),/Invalid download manifest/);
+manifest.sha256=hash;
 manifest.generation = 'C'.repeat(64);
 manifest.versionCode++;
 assert.match((await redeem('damaged')).headers.get('content-disposition'),/800042\.apk/);

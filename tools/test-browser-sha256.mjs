@@ -4,10 +4,8 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
-const classStart = html.indexOf("class SHA256{");
-const hashStart = html.indexOf("async function hashFile", classStart);
-if (classStart < 0 || hashStart < 0) throw new Error("embedded SHA256 implementation not found");
-const source = html.slice(classStart, hashStart);
+if (!html.includes('/* SHA256_INLINE */')) throw Error('missing shared SHA-256 placeholder');
+const source = readFileSync(new URL("../web/sha256.js",import.meta.url),"utf8");
 const SHA256 = Function(`${source}; return SHA256`)();
 
 for (const bytes of [

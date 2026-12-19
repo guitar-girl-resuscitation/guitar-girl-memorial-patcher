@@ -31,6 +31,7 @@ pub fn may_cache(uri: &axum::http::Uri, response: &Response) -> bool {
 struct Artifact {
     key: [u8; 32],
     generation: String,
+    digest: String,
 }
 
 impl Artifact {
@@ -54,7 +55,7 @@ impl Artifact {
         let key: [u8; 32] = fs::read(key_path)?.try_into()
             .map_err(|_| std::io::Error::other("invalid edge key length"))?;
         let generation = hex::encode_upper(Sha256::digest(key));
-        Ok(Self { key, generation })
+        Ok(Self { key, generation, digest })
     }
 }
 
@@ -63,7 +64,7 @@ pub fn manifest(path: &Path, length: u64, version: u32, suffix: &str) -> Result<
         .ok_or_else(|| internal("invalid artifact cache key"))?;
     let artifact = Artifact::open(path, true).map_err(internal)?;
     Ok(Json(serde_json::json!({
-        "schema": 1, "cache": cache, "generation": artifact.generation,
+        "schema": 1, "sha256": artifact.digest, "cache": cache, "generation": artifact.generation,
         "key": hex::encode(artifact.key), "size": length, "partSize": PART, "versionCode": version, "suffix": suffix
     })).into_response())
 }

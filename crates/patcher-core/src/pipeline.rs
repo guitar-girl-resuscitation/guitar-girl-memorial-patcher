@@ -363,6 +363,7 @@ impl Pipeline {
             serde_json::to_vec(&serde_json::json!({
                 "schema": 1,
                 "origin": plan.update_origin,
+                "gameBuild": plan.game_build,
                 "applicationId": plan.application_id,
                 "signerSha256": normalize_fingerprint(&plan.signer_fingerprint),
                 "versionCode": version.version_code,
@@ -1637,7 +1638,7 @@ mod output_validation_tests {
         for split in &manifest.source.splits { fs::write(signed.join(&split.name), b"test-only").unwrap(); }
         fs::write(extracted.join("manifest.json"), br#"{"package_name":"com.neowiz.game.guitargirl","split_apks":[{"id":"base","file":"old.apk"}],"split_configs":["config.arm64_v8a","base_assets"]}"#).unwrap();
         let plan = PatchPlan { application_id: "org.guitargirlresuscitation.memorial.test".into(),
-            application_label: "Test".into(), signer_fingerprint: "AB".repeat(32), cache_key: "test".into(),
+            application_label: "Test".into(), signer_fingerprint: "AB".repeat(32), cache_key: "test".into(), game_build: "test".into(),
             update_origin: None, deployment_revision: None, stages: vec![] };
         let output = dir.path().join("test.xapk");
         build_xapk(&extracted, &signed, &manifest, &plan, 800001, "test", &output).unwrap();

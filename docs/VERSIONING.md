@@ -79,3 +79,18 @@ Release 清单/说明均能查看版本。发布前校验编号与流水线一�
 的 Android 显示版本进入原客户端的整数解析逻辑。
 
 这不是游戏内自动更新功能：玩家仍要安装新包，部署者仍需主动更新匹配组件。
+
+## Game update prompts / 游戏更新提示
+
+Android version codes still increase with deployment generations, preserving
+install order and compatibility with older supervisors. New launchers also
+compare the signed APK's `gameBuild` with the update endpoint. The identity
+covers Patch and Server commits. A web-only rollout does not trigger a prompt
+when they match. Increment `APK_EPOCH` in `crates/patcher-core/src/plan.rs` for
+a packaging fix that existing players must install. Builds without the identity
+fall back to version codes. Package, certificate and supported ABI checks remain
+mandatory.
+
+Android 版本码仍随部署递增。新版启动器同时比较包内和更新接口的 `gameBuild`。
+只改网页、下载或部署逻辑不会弹出游戏更新。Patch 或 Server 提交变化时会提示。
+若打包修复必须让已有玩家重新安装，递增 `APK_EPOCH`。旧包仍按版本码检查。

@@ -50,7 +50,7 @@ fn clean_headers(headers: &mut HeaderMap) {
     }
 }
 fn allowed_path(path: &str) -> bool {
-    matches!(path, "/" | "/healthz" | "/api/v1/update" | "/api/v1/patch"
+    matches!(path, "/" | "/admin" | "/healthz" | "/api/v1/update" | "/api/v1/patch"
         | "/api/v1/prebuilt/challenge" | "/api/v1/prebuilt/prove")
         || path.strip_prefix("/api/v1/download/").is_some_and(|token|
             !token.is_empty() && token.len() <= 128
@@ -194,6 +194,7 @@ mod tests {
         assert_eq!(untag_token("g42.ABCD"), "ABCD");
         assert_eq!(token_revision("http://evil.invalid"), None);
         assert_eq!(untag_token("LEGACY"), "LEGACY");
+        assert!(allowed_path("/admin"));
         assert!(allowed_path("/api/v1/download/g42.ABCD"));
         assert!(!allowed_path("/api/v1/download/../patch"));
         assert!(!allowed_path("/api/v1/x/../patch"));

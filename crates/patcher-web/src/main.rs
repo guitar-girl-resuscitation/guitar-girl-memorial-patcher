@@ -28,11 +28,12 @@ use tokio::{
     io::AsyncWriteExt,
     sync::{Mutex, Semaphore},
 };
-use tokio_util::io::ReaderStream;
+use tokio::io::AsyncReadExt;
 
 mod security;
 mod gateway;
 mod edge;
+mod activity;
 
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -219,6 +220,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     pipeline(&config).validate_artifacts()?;
     let compatibility = CompatibilityManifest::parse(&fs::read(&config.compatibility_manifest)?)?;
     fs::create_dir_all(&config.cache_root)?;
+    if activity::ensure_key(&config.cache_root).is_err() {
+        tracing::warn!("stats key unavailable; statistics queries disabled");
+    }
     fs::create_dir_all(&config.work_root)?;
     let address: SocketAddr = config.listen.parse()?;
     let security = security::Security::new(config.security.clone())?;
@@ -243,8 +247,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let app = Router::new()
         .route("/", get(index))
+        .route("/admin", get(admin_page))
         .route("/healthz", get(health))
-        .route("/api/v1/update", get(update_info))
+        .route("/api/v1/update", get(activity::query).post(activity::record))
         .route("/api/v1/patch", post(patch_upload))
         .route("/api/v1/prebuilt/challenge", post(issue_challenge))
         .route("/api/v1/prebuilt/prove", post(prove_challenge))
@@ -458,6 +463,7 @@ async fn update_info(State(state): State<AppState>) -> Json<serde_json::Value> {
         "applicationId": state.config.application_id.as_deref()
             .unwrap_or(&state.compatibility.output.application_id),
         "signerSha256": state.config.signing.fingerprint,
+        "gameBuild": PatchPlan::game_build(&state.config.versions.patch_commit, &state.config.versions.server_version),
         "androidAbi": state.compatibility.source.abi,
         "androidAbis": supported_output_abis(&state),
         "versionCode": version.version_code,
@@ -465,12 +471,23 @@ async fn update_info(State(state): State<AppState>) -> Json<serde_json::Value> {
     }))
 }
 
+// Only the sign-in form is public. Reports require a bearer key on every read.
+async fn admin_page() -> Response {
+    ([
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::CACHE_CONTROL, "private, no-store"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ], Html(include_str!("../../../web/admin.html"))).into_response()
+}
+
 async fn index(State(state): State<AppState>, uri: axum::http::Uri) -> Response {
     match uri.query() {
-        Some("ggfm-sw=1" | "ggfm-sw=2") => return ([
+        Some("ggfm-admin=1") => return admin_page().await,
+        Some("ggfm-sw=1" | "ggfm-sw=2" | "ggfm-sw=3") => return ([
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
             (header::CACHE_CONTROL, "no-store"),
-        ], include_str!("../../../web/download-sw.js")).into_response(),
+        ], concat!(include_str!("../../../web/sha256.js"), "\n", include_str!("../../../web/download-sw.js"))).into_response(),
         Some(q) if q.starts_with("ggfm-part=") => {
             return match edge::part(state.config.cache_root.clone(), q).await {
                 Ok(response) => response, Err(error) => error.into_response(),
@@ -487,7 +504,7 @@ async fn index(State(state): State<AppState>, uri: axum::http::Uri) -> Response 
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::CACHE_CONTROL, "no-store"),
         ],
-        Html(include_str!("../../../web/index.html")),
+        Html(include_str!("../../../web/index.html").replace("/* SHA256_INLINE */", include_str!("../../../web/sha256.js"))),
     )
         .into_response()
 }
@@ -671,12 +688,47 @@ async fn start_transfer(
         }
         transfer.suffix = suffix;
     }
+    // Use the chosen variant, not the source XAPK or an unrelated standard APK.
+    let sha256 = fs::read_to_string(transfer.path.with_extension("sha256")).map_err(internal)?;
+    let sha256 = sha256.trim().to_ascii_uppercase();
+    if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(internal("invalid signed APK digest"));
+    }
     downloads.remove(&token);
     downloads.insert(next.clone(), transfer);
     Ok(Json(serde_json::json!({
         "downloadToken": next,
+        "apkSha256": sha256,
+        "signerSha256": state.config.signing.fingerprint,
         "abi": requested.map(|(abi, _)| abi).unwrap_or("standard"),
     })))
+}
+
+// Without a service worker the browser saves the HTTP response directly. Withhold
+// its final bytes until the signed artifact's sidecar matches the exact stream.
+async fn checked_download(file: tokio::fs::File, path: &Path, length: u64) -> Result<Body, WebError> {
+    if length == 0 {
+        return Err(internal("empty signed APK"));
+    }
+    let sidecar = tokio::fs::read_to_string(path.with_extension("sha256")).await.map_err(internal)?;
+    let mut expected = [0u8; 32];
+    hex::decode_to_slice(sidecar.trim(), &mut expected).map_err(internal)?;
+    let stream = futures_util::stream::try_unfold(
+        (file, length, Sha256::new()),
+        move |(mut file, left, mut digest)| async move {
+            if left == 0 { return Ok(None); }
+            let mut bytes = vec![0; left.min(128 * 1024) as usize];
+            file.read_exact(&mut bytes).await?;
+            digest.update(&bytes);
+            let remaining = left - bytes.len() as u64;
+            if remaining == 0 && digest.finalize_reset()[..] != expected {
+                tracing::error!("signed APK failed SHA-256 verification during download");
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "APK checksum mismatch"));
+            }
+            Ok(Some((bytes, (file, remaining, digest))))
+        },
+    );
+    Ok(Body::from_stream(stream))
 }
 
 async fn download(
@@ -722,7 +774,7 @@ async fn download(
                 disposition.as_str(),
             ),
         ],
-        Body::from_stream(ReaderStream::new(file)),
+        checked_download(file, &grant.path, length).await?,
     )
         .into_response();
     // A stream timeout/disconnect must be detected as an incomplete download,
@@ -1016,6 +1068,7 @@ mod tests {
         let body = axum::body::to_bytes(response.into_body(), 4096).await.unwrap();
         let manifest: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(redeem(grant.download_token).await.unwrap_err().0, StatusCode::NOT_FOUND);
+        assert_eq!(manifest["sha256"], hex::encode_upper(Sha256::digest(plain)));
         let generation = manifest["generation"].as_str().unwrap();
         let query = format!("ggfm-part={cache}.{generation}.0");
         let response = edge::part(state.config.cache_root.clone(), &query).await.unwrap();
@@ -1086,6 +1139,8 @@ mod tests {
                 "/?ggfm-manifest=1".parse().unwrap()).await.unwrap();
             let body = axum::body::to_bytes(response.into_body(), 2048).await.unwrap();
             let meta: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(result["apkSha256"], meta["sha256"]);
+            assert_eq!(result["signerSha256"], state.config.signing.fingerprint);
             assert_eq!(meta["cache"], path.file_stem().unwrap().to_str().unwrap());
             let response = download(State(state.clone()), AxumPath(link),
                 "/?abi=standard".parse().unwrap()).await.unwrap();
@@ -1094,11 +1149,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn counts_only_explicit_empty_daily_start_reports() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(dir.path());
+        let stats = state.config.cache_root.join("activity");
+        let _ = update_info(State(state.clone())).await;
+        assert!(!stats.exists());
+        for (event, body, expected) in [
+            ("unknown", "", StatusCode::BAD_REQUEST),
+            ("daily-start", "unexpected", StatusCode::BAD_REQUEST),
+            ("daily-start", "", StatusCode::NO_CONTENT),
+        ] {
+            let req = Request::post("/api/v1/update").header("x-ggfm-event",event).body(Body::from(body)).unwrap();
+            assert_eq!(activity::record(State(state.clone()),req).await,expected);
+        }
+        let code = health(State(state.clone())).await.0.android_version.version_code;
+        let req = Request::post("/api/v1/update").header("x-ggfm-event","upgrade")
+            .header("x-ggfm-version",code).body(Body::empty()).unwrap();
+        assert_eq!(activity::record(State(state.clone()),req).await,StatusCode::NO_CONTENT);
+        let endpoint = "/api/v1/update?stats=1".parse::<axum::http::Uri>().unwrap();
+        let mut headers = HeaderMap::new();
+        let get = |h| activity::query(State(state.clone()),endpoint.clone(),h);
+        assert_eq!(get(headers.clone()).await.status(),StatusCode::UNAUTHORIZED);
+        activity::ensure_key(&state.config.cache_root).unwrap();
+        headers.insert(header::AUTHORIZATION,"Bearer wrong".parse().unwrap());
+        assert_eq!(get(headers.clone()).await.status(),StatusCode::UNAUTHORIZED);
+        let key = fs::read_to_string(state.config.cache_root.join("stats-read.token")).unwrap();
+        headers.insert(header::AUTHORIZATION,format!("Bearer {}",key.trim()).parse().unwrap());
+        for suffix in ["from=2026-02-29", "from=2026-03-01&to=2026-02-28", "extra=1"] {
+            let uri: axum::http::Uri = format!("{endpoint}&{suffix}").parse().unwrap();
+            let query = |h| activity::query(State(state.clone()), uri.clone(), h);
+            assert_eq!(query(HeaderMap::new()).await.status(), StatusCode::UNAUTHORIZED);
+            assert_eq!(query(headers.clone()).await.status(), StatusCode::BAD_REQUEST);
+        }
+        let response = get(headers).await;
+        assert_eq!(response.status(),StatusCode::OK);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "private, no-store");
+        let data = axum::body::to_bytes(response.into_body(),2048).await.unwrap();
+        let report:serde_json::Value=serde_json::from_slice(&data).unwrap();
+        assert_eq!(report["days"][0]["starts"],1);
+        assert_eq!(report["days"][0]["upgrades"][code.to_string()],1);
+    }
+
+    #[tokio::test]
     async fn invalid_architecture_does_not_consume_grant() {
         let dir = tempfile::tempdir().unwrap();
         let state = test_state(dir.path());
         let file = dir.path().join("signed.apk");
         fs::write(&file, b"signed").unwrap();
+        fs::write(file.with_extension("sha256"), hex::encode(Sha256::digest(b"signed"))).unwrap();
         let Json(grant) = grant_download(&state, "A".repeat(64), file).await.unwrap();
         let redeem = |uri: &str| start_transfer(State(state.clone()),
             AxumPath(grant.download_token.clone()), uri.parse().unwrap());
@@ -1112,6 +1211,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn direct_download_never_finishes_with_corrupted_or_truncated_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("signed.apk");
+        let mut apk = vec![42; 128 * 1024 + 7];
+        let length = apk.len() as u64;
+        let open = || tokio::fs::File::open(&path);
+        fs::write(&path, &apk).unwrap();
+        assert!(checked_download(open().await.unwrap(), &path, length).await.is_err());
+        fs::write(path.with_extension("sha256"), hex::encode(Sha256::digest(&apk))).unwrap();
+        let body = checked_download(open().await.unwrap(), &path, length).await.unwrap();
+        assert_eq!(axum::body::to_bytes(body, apk.len()).await.unwrap().as_ref(), &apk);
+        apk[0] ^= 1;
+        for bytes in [&apk[..], &apk[..apk.len()-1]] {
+            fs::write(&path, bytes).unwrap();
+            let body = checked_download(open().await.unwrap(), &path, length).await.unwrap();
+            assert!(axum::body::to_bytes(body, length as usize).await.is_err());
+        }
+    }
+
+    #[tokio::test]
     async fn download_filename_uses_the_serving_workers_android_version() {
         let dir = tempfile::tempdir().unwrap();
         let mut state = test_state(dir.path());
@@ -1119,6 +1238,7 @@ mod tests {
         Arc::make_mut(&mut state.config).versions.deployment_revision = Some(revision);
         let file = dir.path().join("cached.apk");
         fs::write(&file, b"test package").unwrap();
+        fs::write(file.with_extension("sha256"), hex::encode(Sha256::digest(b"test package"))).unwrap();
         let Json(grant) = grant_download(&state, "cache-key".into(), file).await.unwrap();
         let Json(status) = health(State(state.clone())).await;
         let token = grant.download_token;
@@ -1147,6 +1267,11 @@ mod tests {
             state.config.application_id.as_ref().unwrap().as_str()
         );
         assert_eq!(info["signerSha256"], state.config.signing.fingerprint);
+        let versions = &state.config.versions;
+        let id = PatchPlan::game_build(&versions.patch_commit, &versions.server_version);
+        assert_eq!(info["gameBuild"], id);
+        assert_ne!(id, PatchPlan::game_build("next", &versions.server_version));
+        assert_ne!(id, PatchPlan::game_build(&versions.patch_commit, "next"));
         assert_eq!(info["androidAbi"], "arm64-v8a");
         assert_eq!(info["androidAbis"], status.android_abis);
         let extra = ggfm_patcher_core::NativeSupplement {
@@ -1207,6 +1332,7 @@ mod tests {
         let bytes: Vec<u8> = (0..256 * 1024).map(|i| (i % 251) as u8).collect();
         fs::write(&source, &bytes).unwrap();
         fs::write(&output, b"cached synthetic result").unwrap();
+        fs::write(output.with_extension("sha256"), hex::encode(Sha256::digest(b"cached synthetic result"))).unwrap();
         state.prebuilt = Some(Arc::new(PreparedSource {
             source: source.clone(),
             output: output.clone(),
