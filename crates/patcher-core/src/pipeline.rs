@@ -348,6 +348,35 @@ impl Pipeline {
                 .zip(metadata_names.iter())
                 .map(|(path, name)| (path, format!("assets/AssetBundles/Android/{name}"))),
         );
+        // Non-base splits are copied from the verified source, not apktool's
+        // decoded tree. Include only the optional panel's generated PNGs.
+        let icon_tool = self.artifacts.patch_root.join("tools/panel_icons.py");
+        let mut icons = Vec::new();
+        if icon_tool.is_file() {
+            let decoded = workspace.path().join("decoded/base_assets.apk/assets");
+            let output = workspace.path().join("panel-icons");
+            run_checked(&self.tools.python, &[
+                icon_tool.into_os_string(), decoded.into_os_string(),
+                output.clone().into_os_string(),
+            ], self.tool_timeout())?;
+            for entry in fs::read_dir(output)? {
+                let entry = entry?;
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if !entry.file_type()?.is_file() || icons.len() >= 512 ||
+                    entry.metadata()?.len() > 256 * 1024 ||
+                    !name.strip_suffix(".png").is_some_and(|stem| !stem.is_empty() &&
+                        stem.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')) {
+                    return Err(PipelineError::OutputValidation("invalid menu icon".into()));
+                }
+                icons.push((entry.path(), format!("assets/ggfm/icons/{name}")));
+            }
+            if icons.is_empty() {
+                return Err(PipelineError::OutputValidation("missing menu icons".into()));
+            }
+            icons.sort();
+            assets_to_replace.extend(icons.iter().map(|(path, name)| (path, name.clone())));
+            enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
+        }
         append_zip_entries(&assets, &patched_assets, &assets_to_replace)?;
         rebuilt.insert("base_assets.apk".into(), patched_assets);
 
