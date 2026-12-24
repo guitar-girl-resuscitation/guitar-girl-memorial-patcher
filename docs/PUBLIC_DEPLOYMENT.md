@@ -66,7 +66,7 @@ stopping the active worker.
 6. Configure DNS to the tunnel and enable HTTPS-only access at Cloudflare. Keep
    external ingress closed; permit the connector's required outbound traffic.
    Do not switch to DNS-only to make a failed upload work. Never expose port 8080,
-   connector metrics, signing directories or the prepared-cache directory.
+   connector metrics, signing directories or the patch cache directory.
 
 The trust boundary is the local connector, not a visitor-supplied header.
 Untrusted peers cannot supply identity; missing, duplicated or invalid client-IP
@@ -166,13 +166,14 @@ configuration required for a longer response deadline.
 [Cloudflare timeout limits](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)
 also include write deadlines. Raising only the Rust timeout does not help.
 
-For a normal Cloudflare deployment, use **operator-prebuilt mode**: validate and
-build the authorized source once before listening, then visitors upload only
-small possession proofs and receive a protected streaming download. The browser
-still checks its local file hash first. Deployment is opt-in; possession proof
-does not establish distribution rights.
+**Verified Patch Cache** reduces upload traffic and repeated builds. When
+enabled, the worker validates a private original XAPK and warms the cache
+before listening. Each visitor selects their own XAPK and answers a fresh
+random chunk challenge before receiving a download link to the cached APK.
+This check does not establish distribution rights. Cloudflare caching of
+encrypted download chunks is a separate option for reducing origin traffic.
 
-Without a valid operator source, the application still falls back to full upload.
+Without a valid original XAPK, the application still falls back to full upload.
 That mode requires a Cloudflare plan/configuration permitting the *entire* XAPK
 and the measured end-to-end build duration. Do not advertise it as Free-plan
 compatible. Chunked/resumable uploads and asynchronous build polling are not yet
@@ -185,7 +186,7 @@ implemented. A 413/524 is an unsuccessful request, not a successful build result
    any firewall, Cloudflare account, tunnel or production service.
 2. Validate your substituted tunnel configuration and confirm the hostname's
    fallback, HTTPS policy, cache bypass and blocked direct-origin access.
-3. From your own browser, verify a prepared proof/download works. A consumed
+3. From your own browser, verify the cache challenge and download work. A consumed
    token must not download a cached copy. Inspect response cache headers and
    Cloudflare cache status. A second authorized download from the same edge
    should hit the same encrypted parts. Token/key responses must stay uncached.

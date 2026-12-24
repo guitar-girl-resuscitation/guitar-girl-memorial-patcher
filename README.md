@@ -29,7 +29,7 @@ At runtime, the patched Unity client talks to the embedded Rust server over auth
 
 1. Obtain the supported original package that you are entitled to use. Current support is **8.0.0 / Android ARM64**, identified by the exact SHA-256 below.
 2. Open a trusted deployment or run your own. Select your original XAPK; the browser hashes it locally.
-3. In full-upload mode, upload the validated package and wait for patching. In operator-prebuilt mode, pass the fresh file-possession challenge and download the cached build without uploading the whole package.
+3. Click **Build memorial edition**. Once the site verifies your file and finishes processing it, download the APK.
 4. Open the downloaded APK and follow the Android prompts. For updates, use the same site and install over your existing app to keep your saves.
 5. Launch **Guitar Girl Fan Memorial Build**, start its local runtime, and play. Root, LSPosed and a separately hosted game server are not required.
 
@@ -108,7 +108,7 @@ docker logs -f ggfm-patcher
 
 `data/` persists the signing identity, cache and work files: keep it across
 upgrades. Optionally place a supported `original.xapk` in `input/` before
-starting; it is mounted read-only and prepared once. Without a valid original,
+starting; it is mounted read-only to warm the patch cache. Without a valid original,
 the site accepts complete verified uploads instead. Wait for `READY`.
 
 The image contains no game, and requires no host Java/Android/Python setup.
@@ -141,10 +141,14 @@ The service validates dependencies before opening its loopback listener. Use one
 
 | Mode | Operator provides | Visitor provides | Heavy work |
 | --- | --- | --- | --- |
-| Full upload | Tools, runtime and signer only | Entire matching original XAPK | Once per accepted upload |
-| Operator-prebuilt | Also a private matching original XAPK | Local hash and fresh random file chunks | Once per validated build identity; cached afterward |
+| Full upload | Tools, runtime and signer only | Entire matching original XAPK | Verify each full upload and reuse a matching build when available |
+| Verified Patch Cache | A matching original XAPK in private storage, plus the same tools | Local hash check and a fresh random chunk challenge | Build once per cache key, then reuse the verified APK |
 
-Set `prebuilt.operatorSourceXapk` to a private original file to opt into prebuilt mode. The service validates it and prepares/verifies the output at startup. Without a usable operator source it falls back to full uploads.
+**Verified Patch Cache** keeps the same workflow for players. Everyone selects their own original XAPK and clicks the same button. The Patcher handles cache reuse automatically.
+
+The goal is to keep public hosting affordable. Both modes can reuse a matching build. Warming the cache at startup also saves players the wait for a full upload and keeps repeated full-file checks off the server’s request path. This reduces inbound traffic, disk reads and CPU time. The cache stores the complete signed APK. To reduce outbound traffic from the origin, Cloudflare can separately cache encrypted download chunks.
+
+To enable it, set `prebuilt.operatorSourceXapk` to a private original XAPK. At startup the service validates the source, then builds or verifies the cached APK. An absent or invalid source selects full-upload mode.
 
 The possession challenge uses eight random 64 KiB ranges, expires after three minutes and is single-use. The page redeems the resulting token once for a retryable link to the same build. Both expire ten minutes after verification. Reporting a known public hash alone is not enough.
 
@@ -161,7 +165,7 @@ The native public configuration uses a **local Cloudflare Tunnel** connector. Th
 - Upload: 768 MiB maximum, ten-minute total timeout, thirty-second idle timeout.
 - Archive: 64 entries, 1.5 GiB expanded; per-request work quota 6 GiB; external tool timeout fifteen minutes.
 
-Cloudflare's own upload/body and proxy timeout limits still apply; Tunnel does not bypass them. The supported XAPK exceeds common lower-tier upload limits, so prefer operator-prebuilt mode there. Full uploads need a plan/path that actually accommodates the file and processing time. Chunked upload and asynchronous job submission are not implemented. See the public deployment document before choosing full-upload mode.
+Cloudflare's own upload/body and proxy timeout limits still apply; Tunnel does not bypass them. The supported XAPK exceeds common lower-tier upload limits, so prefer Verified Patch Cache there. Full uploads need a plan/path that actually accommodates the file and processing time. Chunked upload and asynchronous job submission are not implemented. See the public deployment document before choosing full-upload mode.
 
 A chunk challenge checks possession, not copyright permission. Operators must separately consider whether they may distribute the resulting package.
 
@@ -184,7 +188,7 @@ The upstream-update workflow runs every six hours or manually. It updates the re
 - Hash/manifest failure: check the original input; do not disable guards.
 - ABI/policy failure: use the exact runtime pair recorded by Patch.
 - HTTP 503: wait for the single worker; do not start duplicate processes to evade its memory bound.
-- HTTP 413 or proxy timeout: check Cloudflare limits and use prebuilt mode where appropriate.
+- HTTP 413 or proxy timeout: check Cloudflare limits and use Verified Patch Cache where appropriate.
 - Installation conflict: check package ID and certificate; do not erase saves as a first troubleshooting step.
 
 For an explicitly selected test device, `python tools/smoke-test-android.py output.apk --serial YOUR_ADB_SERIAL` installs the APK and checks process survival. It does not replace full gameplay acceptance testing.

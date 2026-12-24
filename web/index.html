@@ -34,8 +34,34 @@ p,li,footer{color:var(--muted);font-size:15px}p{margin:.55em 0}strong,li h3{colo
 .drop:hover,.drop.over{border-color:var(--pink);background:#261e30}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .drop svg{flex:none;color:var(--pink)}#filename{display:block;font:14px/1.5 var(--mono);color:var(--muted)}
-progress{width:100%;height:5px;display:block;accent-color:var(--green);margin-top:6px;border:0;background:var(--line)}
-progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--green)}
+progress{width:100%;height:5px;display:block;appearance:none;-webkit-appearance:none;accent-color:var(--pink);margin-top:6px;border:0;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--pink)}
+progress::-moz-progress-bar{background:var(--pink)}
+#patchLog{background:var(--bg);font:13px/1.55 var(--mono);padding:12px 24px 14px;border-top:1px solid var(--line)}
+.logTitle,.logLine{display:flex;align-items:baseline;gap:10px}
+.logTitle{color:var(--violet);margin-bottom:7px}
+.logTitle:before{content:'>_';color:var(--pink);font-weight:bold}
+#cacheHit{margin-left:auto;color:var(--green);font-size:11px;letter-spacing:.06em;border:1px solid #395650;padding:0 6px;white-space:nowrap}
+.logLine{color:var(--muted);padding:2px 0;overflow-wrap:anywhere}
+.logLine b{color:var(--green);min-width:5ch;text-align:center}
+.logLine small{color:var(--muted);margin-left:auto;font-size:12px}
+.logLine.wait,.logLine.wait b{color:var(--pink)}
+.logLine.fail,.logLine.fail b{color:#ffadad}
+.buildDetails{padding:0;border:0;background:transparent}
+.buildDetails summary{cursor:pointer;font-weight:400;min-height:36px;line-height:1.5;align-items:center}
+.buildDetails summary::-webkit-details-marker{display:none}
+.buildDetails summary:after{content:'›';font:bold 20px/1 var(--mono);color:var(--pink)}
+.buildDetails[open] summary:after{transform:rotate(90deg)}
+.buildDetails summary:hover{background:var(--bar)}
+.buildTrace{max-height:228px;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent;
+ margin:2px 0 8px 12px;padding:5px 9px;background:var(--panel);border-left:2px solid var(--line)}
+.buildTrace .logLine{font-size:12px;padding:4px 0;line-height:1.6}
+.buildTrace .logLine b{min-width:2.5ch}
+.buildTrace .logLine span{color:var(--ink)}
+.buildTrace .wait span,.buildTrace .fail span{color:inherit}
+@media(pointer:coarse){.buildDetails summary{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){.logLine.wait b{animation:pulse 1s ease-in-out alternate infinite}}
+@keyframes pulse{to{opacity:.45}}
 .row{justify-content:space-between;margin-top:18px}.row label{margin:0}.row select{min-width:43%}
 #hint{font-size:14px;min-height:24px}#hint.warn{color:#f1c084}
 button,a.button{display:inline-flex;justify-content:center;align-items:center;font-weight:bold;min-height:46px;padding:10px 18px;background:var(--pink);color:var(--bg);border:1px solid transparent;text-decoration:none}
@@ -66,7 +92,7 @@ footer{padding:17px 0 28px}footer a{float:right;margin-left:12px}
 header{flex-wrap:wrap;gap:4px;padding:12px 0}nav{order:3;width:100%;gap:14px;overflow-x:auto;white-space:nowrap}
 nav .repo{margin-left:auto;padding:8px}main,aside{display:flex;flex-direction:column;align-items:stretch;gap:14px}
 aside{display:contents}.tool{order:0}.guide{order:1}.band{order:2}.sharing{order:3}.support{order:4}details{order:5}
-section,details,.inner{padding:18px}.tool{padding:0}#status{padding:12px 18px}
+section,details,.inner{padding:18px}.tool{padding:0}#status,#patchLog{padding:12px 18px}.logLine{gap:6px}
 .twocol{grid-template-columns:1fr;gap:10px}.links a,li a,summary{min-height:44px}
 select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 }
@@ -87,6 +113,10 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <select id="abi" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select></div>
 <p id="hint" aria-live="polite"></p>
 <div class="actions"><button id="upload" disabled></button></div></div>
+<div id="patchLog" hidden>
+  <div class="logTitle"><span id="logTitle" data-i18n="logTitle"></span><span id="cacheHit" hidden>CACHE HIT</span></div>
+  <div id="logLines" role="log" aria-labelledby="logTitle"></div>
+</div>
 <div id="status" role="status"></div>
 <div class="transparency">
 <details><summary data-i18n="trust"></summary>
@@ -152,6 +182,35 @@ const messages={
     "supported": "支持 Android 原版 {version} XAPK",
     "loadFailed": "无法读取部署配置：{error}",
     "failed": "操作失败：{error}",
+    "stage_pending": "等待上传和原包校验完成",
+    "stage_accepted": "原包上传及校验完成",
+    "stage_checkSource": "获取构建锁并核对原包",
+    "stage_checkCache": "验证已有 APK 校验和",
+    "stage_validateRuntime": "检查补丁和运行库",
+    "stage_extract": "解包并校验 XAPK",
+    "stage_manifest": "处理分包与 AndroidManifest.xml",
+    "stage_master": "提取游戏主表",
+    "stage_policy": "应用纪念版规则",
+    "stage_assets": "更新资源和界面图标",
+    "stage_bootstrap": "集成启动器与主表",
+    "stage_native": "集成内置服务器与原生库",
+    "stage_merge": "合并为单个 APK",
+    "stage_sign": "对齐、签名并验证签名",
+    "stage_validateApk": "校验 APK 结构与主表",
+    "stage_checksum": "计算 APK SHA-256",
+    "stage_arm32": "准备 ARMv7 版本",
+    "stage_arm64": "准备 ARM64 版本",
+    "stage_publish": "登记构建结果",
+    "stage_interrupted": "构建响应中断，请重试",
+    "logTitle": "制作日志",
+    "logHash": "原包 SHA-256 匹配",
+    "proofOK": "原包分块校验通过",
+    "buildOK": "原包处理完成",
+    "linkWait": "正在准备下载链接",
+    "linkOK": "下载链接已就绪",
+    "proofFail": "原包校验失败",
+    "buildFail": "原包处理失败",
+    "linkFail": "下载链接生成失败",
     "progress": "安装包检查进度",
     "guide": "从原版到纪念版",
     "step1": "准备原版 XAPK",
@@ -216,6 +275,35 @@ const messages={
     "supported": "Supports the original Android {version} XAPK",
     "loadFailed": "Could not load deployment configuration: {error}",
     "failed": "Operation failed: {error}",
+    "stage_pending": "Waiting for upload and validation",
+    "stage_accepted": "Upload and validation complete",
+    "stage_checkSource": "Acquire build lock and check source",
+    "stage_checkCache": "Verify cached APK checksum",
+    "stage_validateRuntime": "Check patch and runtime",
+    "stage_extract": "Extract and verify XAPK",
+    "stage_manifest": "Process splits and AndroidManifest.xml",
+    "stage_master": "Extract master data",
+    "stage_policy": "Apply memorial rules",
+    "stage_assets": "Update assets and icons",
+    "stage_bootstrap": "Integrate launcher and catalog",
+    "stage_native": "Embed server and native libraries",
+    "stage_merge": "Merge into a single APK",
+    "stage_sign": "Align, sign and verify signature",
+    "stage_validateApk": "Check APK structure and catalog",
+    "stage_checksum": "Compute APK SHA-256",
+    "stage_arm32": "Prepare ARMv7 variant",
+    "stage_arm64": "Prepare ARM64 variant",
+    "stage_publish": "Register build outputs",
+    "stage_interrupted": "Build response interrupted. Retry.",
+    "logTitle": "Build log",
+    "logHash": "Original SHA-256 matched",
+    "proofOK": "File samples verified",
+    "buildOK": "Package processed",
+    "linkWait": "Preparing download link",
+    "linkOK": "Download link ready",
+    "proofFail": "File check failed",
+    "buildFail": "Package processing failed",
+    "linkFail": "Download link failed",
     "progress": "Package check progress",
     "guide": "From the original to offline play",
     "step1": "Find your original XAPK",
@@ -283,6 +371,35 @@ Object.assign(messages, {
     "supported": "支援 Android 原版 {version} XAPK",
     "loadFailed": "無法讀取網站設定：{error}",
     "failed": "操作失敗：{error}",
+    "stage_pending": "等待上傳及驗證完成",
+    "stage_accepted": "原始檔上傳及驗證完成",
+    "stage_checkSource": "取得建置鎖並核對原始檔",
+    "stage_checkCache": "驗證快取 APK 校驗碼",
+    "stage_validateRuntime": "檢查補丁與執行環境",
+    "stage_extract": "解壓縮並驗證 XAPK",
+    "stage_manifest": "處理分包與 AndroidManifest.xml",
+    "stage_master": "擷取遊戲主表",
+    "stage_policy": "套用紀念版規則",
+    "stage_assets": "更新資源及介面圖示",
+    "stage_bootstrap": "整合啟動器與主表",
+    "stage_native": "整合內建伺服器與原生程式庫",
+    "stage_merge": "合併為單一 APK",
+    "stage_sign": "對齊、簽署並驗證簽章",
+    "stage_validateApk": "驗證 APK 結構與主表",
+    "stage_checksum": "計算 APK SHA-256",
+    "stage_arm32": "準備 ARMv7 版本",
+    "stage_arm64": "準備 ARM64 版本",
+    "stage_publish": "登錄建置結果",
+    "stage_interrupted": "建置回應中斷，請重試",
+    "logTitle": "製作紀錄",
+    "logHash": "原始檔 SHA-256 相符",
+    "proofOK": "原始檔區塊驗證通過",
+    "buildOK": "原始檔處理完成",
+    "linkWait": "正在準備下載連結",
+    "linkOK": "下載連結已就緒",
+    "proofFail": "原始檔驗證失敗",
+    "buildFail": "原始檔處理失敗",
+    "linkFail": "無法建立下載連結",
     "progress": "安裝檔檢查進度",
     "guide": "從原版到離線遊玩",
     "step1": "準備原版 XAPK",
@@ -350,6 +467,35 @@ Object.assign(messages, {
     "supported": "対応ファイル：Android オリジナル版 {version} の XAPK",
     "loadFailed": "サイトの設定を読み込めませんでした：{error}",
     "failed": "処理に失敗しました：{error}",
+    "stage_pending": "アップロードと検証を待機中",
+    "stage_accepted": "アップロード・検証完了",
+    "stage_checkSource": "ビルドロック取得と原本確認",
+    "stage_checkCache": "キャッシュ APK の整合性確認",
+    "stage_validateRuntime": "パッチ・ランタイム確認",
+    "stage_extract": "XAPK の展開と検証",
+    "stage_manifest": "分割 APK とマニフェストの処理",
+    "stage_master": "マスターデータ抽出",
+    "stage_policy": "記念版ルール適用",
+    "stage_assets": "リソース・アイコン更新",
+    "stage_bootstrap": "ランチャーとデータの統合",
+    "stage_native": "内蔵サーバーとライブラリの統合",
+    "stage_merge": "単一 APK に統合",
+    "stage_sign": "整列・署名・署名検証",
+    "stage_validateApk": "APK 構成とデータの確認",
+    "stage_checksum": "APK の SHA-256 計算",
+    "stage_arm32": "ARMv7 版を準備",
+    "stage_arm64": "ARM64 版を準備",
+    "stage_publish": "ビルド結果を登録",
+    "stage_interrupted": "ビルド応答が中断されました。再試行してください",
+    "logTitle": "作成ログ",
+    "logHash": "元ファイルの SHA-256 が一致",
+    "proofOK": "元ファイルの確認完了",
+    "buildOK": "パッケージの処理完了",
+    "linkWait": "ダウンロードリンクを準備中",
+    "linkOK": "ダウンロードリンクの準備完了",
+    "proofFail": "元ファイルの確認に失敗",
+    "buildFail": "パッケージの処理に失敗",
+    "linkFail": "リンクの作成に失敗",
     "progress": "パッケージの確認状況",
     "guide": "オフラインで遊ぶまでの手順",
     "step1": "元の XAPK を用意する",
@@ -417,6 +563,35 @@ Object.assign(messages, {
     "supported": "지원 파일: Android {version} 원본 XAPK",
     "loadFailed": "사이트 설정을 불러올 수 없어요: {error}",
     "failed": "처리하지 못했어요: {error}",
+    "stage_pending": "업로드 및 확인 대기 중",
+    "stage_accepted": "업로드 및 확인 완료",
+    "stage_checkSource": "빌드 잠금 및 원본 확인",
+    "stage_checkCache": "캐시된 APK 체크섬 확인",
+    "stage_validateRuntime": "패치 및 런타임 확인",
+    "stage_extract": "XAPK 압축 해제 및 검증",
+    "stage_manifest": "분할 APK 및 매니페스트 처리",
+    "stage_master": "마스터 데이터 추출",
+    "stage_policy": "기념판 규칙 적용",
+    "stage_assets": "리소스 및 아이콘 업데이트",
+    "stage_bootstrap": "런처 및 데이터 통합",
+    "stage_native": "내장 서버 및 라이브러리 통합",
+    "stage_merge": "단일 APK로 병합",
+    "stage_sign": "정렬 및 서명 검증",
+    "stage_validateApk": "APK 구조 및 데이터 확인",
+    "stage_checksum": "APK SHA-256 계산",
+    "stage_arm32": "ARMv7 버전 준비",
+    "stage_arm64": "ARM64 버전 준비",
+    "stage_publish": "빌드 결과 등록",
+    "stage_interrupted": "빌드 응답이 중단되었습니다. 다시 시도하세요",
+    "logTitle": "제작 로그",
+    "logHash": "원본 SHA-256 일치",
+    "proofOK": "원본 파일 확인 완료",
+    "buildOK": "패키지 처리 완료",
+    "linkWait": "다운로드 링크 준비 중",
+    "linkOK": "다운로드 링크 준비 완료",
+    "proofFail": "원본 확인 실패",
+    "buildFail": "패키지 처리 실패",
+    "linkFail": "링크 생성 실패",
     "progress": "설치 파일 확인 진행률",
     "guide": "오프라인으로 다시 만나는 방법",
     "step1": "원본 XAPK 준비하기",
@@ -555,7 +730,82 @@ function artifactInfo(result){
 }
 function show(key,args={}){artifactInfo(null);statusKey=key;statusArgs=args;completed=null;status.className=['failed','loadFailed','mismatch'].includes(key)?'error':'';status.textContent=t(key,args)}
 function renderVersions(){const cards=['server','patch','patcher'].map(key=>{const card=document.createElement('article'),name=document.createElement('strong'),hash=document.createElement('code'),date=document.createElement('small');name.textContent=key==='server'?'Built-in Server':key==='patch'?'Patch':'Patcher';const value=health?.components?.[key];const commit=/^[0-9a-f]{40}$/i.test(value?.commit||'')?value.commit:'';hash.textContent=commit?commit.slice(0,7):t(health?'unknownVersion':'versionsPending');hash.title=commit;const parsed=value?.sourceUpdatedAt?new Date(value.sourceUpdatedAt):null;date.textContent=parsed&&!Number.isNaN(parsed.valueOf())?parsed.toISOString().replace('T',' ').replace('.000Z',' UTC'):t('unknownVersion');card.replaceChildren(name,hash,date);return card});$('versions').replaceChildren(...cards)}
-function renderLanguage(){document.documentElement.lang=language==='zh'?'zh-Hans':language;$('language').value=language;$('language').setAttribute('aria-label', {zh:'语言','zh-Hant':'語言',ja:'言語',ko:'언어',en:'Language'}[language]);document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));if(!file)$('filename').textContent=t('none');$('upload').textContent=t(health?(health.prebuiltEnabled?'verifyButton':'uploadButton'):'loading');progress.setAttribute('aria-label',t('progress'));renderVersions();renderMode();if(completed)download(completed);else status.textContent=t(statusKey,statusArgs)}
+// Record only boundaries observed by this browser. The upload and build share one request.
+let logSteps=[], hashMs=0;
+function duration(ms){
+  return ms==null?'':ms<10?'<0.01s':(ms/1000).toFixed(2)+'s';
+}
+function renderTrace(step){
+  const box=step.trace;
+  const follow=!step.details.open || box.scrollHeight-box.scrollTop-box.clientHeight<24;
+  box.replaceChildren(...step.events.map((event,i)=>{
+    const row=document.createElement('div'), number=document.createElement('b');
+    const label=document.createElement('span'), time=document.createElement('small');
+    const next=step.events[i+1]?.ms ?? step.finished;
+    const state=next!=null?'ok':step.state;
+    row.className='logLine '+state;
+    number.textContent=String(i+1).padStart(2,'0');
+    label.textContent=t('stage_'+event.stage);
+    time.textContent=event.stage==='accepted'?'OK':next!=null?duration(next-event.ms):
+      state==='fail'?'ERR':state==='wait'?'···':'OK';
+    row.replaceChildren(number,label,time);
+    return row;
+  }));
+  if(follow)box.scrollTop=box.scrollHeight;
+}
+function buildDetails(step){
+  step.details=document.createElement('details');
+  step.details.className='buildDetails';
+  step.summary=document.createElement('summary');
+  step.trace=document.createElement('div');
+  step.trace.className='buildTrace';
+  step.trace.tabIndex=0;
+  step.details.replaceChildren(step.summary,step.trace);
+  step.details.ontoggle=()=>{
+    if(step.details.open)step.trace.scrollTop=step.trace.scrollHeight;
+  };
+  step.events=[{stage:'pending',ms:0}];
+}
+function renderLog(){
+  $('patchLog').hidden=!logSteps.length;
+  $('cacheHit').hidden=!logSteps.some(step=>step.key==='proofOK');
+  const lines=$('logLines');
+  const rows=logSteps.map(step=>{
+    const {key,state,ms}=step;
+    const row=step.summary||(step.row??=document.createElement('div')), mark=document.createElement('b');
+    const label=document.createElement('span'), time=document.createElement('small');
+    row.className='logLine '+state;
+    mark.textContent=state==='ok'?'[OK]':state==='wait'?'[···]':'[ERR]';
+    label.textContent=t(key);
+    time.textContent=duration(ms);
+    row.replaceChildren(mark,label,time);
+    if(step.details){renderTrace(step);return step.details;}
+    return row;
+  });
+  // Keep an expanded trace mounted when the link row appears or the locale changes.
+  if(!rows.length || lines.children[0]!==rows[0])lines.replaceChildren(...rows);
+  else if(rows.length>lines.children.length)lines.append(...rows.slice(lines.children.length));
+}
+function startStep(name){
+  const key={proof:'verifying',build:'uploading',link:'linkWait'}[name];
+  const step={key,state:'wait',name,start:performance.now()};
+  if(name==='build')buildDetails(step);
+  logSteps.push(step);
+  renderLog();
+}
+function endStep(success){
+  const step=logSteps[logSteps.length-1];
+  if(step?.state!=='wait')return;
+  if(step.details && step.events[0].stage==='pending'){
+    if(success)step.events=[{stage:'accepted',ms:0}];
+    else step.events=[{stage:'interrupted',ms:0}];
+  }
+  step.state=success?'ok':'fail';
+  step.key=step.name+(success?'OK':'Fail');
+  step.ms=performance.now()-step.start;
+  renderLog();
+}
+function renderLanguage(){renderLog();document.documentElement.lang=language==='zh'?'zh-Hans':language;$('language').value=language;$('language').setAttribute('aria-label', {zh:'语言','zh-Hant':'語言',ja:'言語',ko:'언어',en:'Language'}[language]);document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));if(!file)$('filename').textContent=t('none');$('upload').textContent=t(health?(health.prebuiltEnabled?'verifyButton':'uploadButton'):'loading');progress.setAttribute('aria-label',t('progress'));renderVersions();renderMode();if(completed)download(completed);else status.textContent=t(statusKey,statusArgs)}
 $('language').onchange=()=>{language=$('language').value;try{localStorage.setItem('ggfm.language',language)}catch{}renderLanguage()};
 function renderMode(){
   const mode=$('abi').value||'standard';
@@ -566,6 +816,7 @@ function renderMode(){
   if(completed)$('upload').textContent=t('again');
 }
 $('abi').onchange=()=>{
+  logSteps=[];renderLog();
   if(completed){show(health.prebuiltEnabled?'matchedCache':'matchedUpload');renderLanguage()}
   renderMode();
 };
@@ -599,6 +850,7 @@ if ('serviceWorker' in navigator && globalThis.crypto?.subtle) {
 async function hashFile(f,generation){const s=new SHA256(),size=4*1024*1024;for(let o=0;o<f.size;o+=size){if(generation!==selection)throw Error('selection changed');s.update(new Uint8Array(await f.slice(o,o+size).arrayBuffer()));progress.value=Math.min(1,(o+size)/f.size);await new Promise(requestAnimationFrame)}return s.hex()}
 function enable(ok){$('upload').disabled=!ok||busy||!health}
 source.onchange=async()=>{
+  logSteps=[];
   const generation=++selection;
   file=source.files[0];
   digest='';
@@ -617,8 +869,10 @@ source.onchange=async()=>{
   try {
     if(selected.size>768*1024*1024)throw Error(t('large'));
     await ready;
+    const started=performance.now();
     const calculated=await hashFile(selected,generation);
     if(generation!==selection)return;
+    hashMs=performance.now()-started;
     digest=calculated;
     $('hash').textContent=digest;
     const ok=digest===health.sourceSha256.toUpperCase();
@@ -628,7 +882,8 @@ source.onchange=async()=>{
     if(generation===selection)show('failed',{error:e.message});
   }
 };
-async function json(url,opt){const r=await fetch(url,opt),b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
+async function json(url,opt){return readJson(await fetch(url,opt))}
+async function readJson(r){const b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
 // Old workers intercept queryless links and label every stream as XAPK.
 // The format marker lets the server handle a click during worker replacement.
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
@@ -690,6 +945,43 @@ async function prepareDownload(result) {
   download(result);
 }
 function b64(bytes){let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
+async function uploadPackage(){
+  const stream=typeof TextDecoder!=='undefined' && typeof ReadableStream!=='undefined';
+  const r=await fetch('/api/v1/patch',{method:'POST',headers:{
+    'Content-Type':'application/octet-stream',Accept:stream?'application/x-ndjson':'application/json'
+  },body:file});
+  // Rolling deployments can route a new page to an older JSON-only worker.
+  if(!r.ok || !r.headers?.get('Content-Type')?.startsWith('application/x-ndjson'))return readJson(r);
+  const step=logSteps[logSteps.length-1];
+  const reader=r.body.getReader(), decoder=new TextDecoder();
+  const failed=()=>Error(t('stage_interrupted'));
+  let buffer='';
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      buffer+=decoder.decode(value,{stream:!done});
+      const lines=buffer.split('\n');
+      buffer=lines.pop();
+      if(buffer.length>8192)throw failed();
+      for(const line of lines){
+        if(!line.trim())continue;
+        const event=JSON.parse(line);
+        if(event.failed)throw Error(t('buildFail')+' · HTTP '+event.status);
+        const {stage,ms,ready}=event;
+        if(!Number.isSafeInteger(ms)||ms<step.events[step.events.length-1].ms)throw failed();
+        if(ready?.downloadToken){
+          step.finished=ms;
+          return ready;
+        }
+        if(!Object.prototype.hasOwnProperty.call(messages.en,'stage_'+stage)||step.events.length>=40)throw failed();
+        if(step.events.length===1)step.events[0]={stage:'accepted'};
+        step.events.push({stage,ms});
+        renderTrace(step);
+      }
+      if(done)throw failed();
+    }
+  }finally{reader.cancel().catch(()=>{})}
+}
 async function proveSource(){
   const post=(path,body)=>json('/api/v1/prebuilt/'+path,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
@@ -712,16 +1004,21 @@ $('upload').onclick=async()=>{
   source.disabled=true;
   $('abi').disabled=true;
   enable(false);
-  progress.removeAttribute('value');
+  logSteps=[{key:'logHash',state:'ok',ms:hashMs}];
+  startStep(health.prebuiltEnabled?'proof':'build');
+  status.hidden=true;
   show(health.prebuiltEnabled?'verifying':'uploading');
   try {
-    const result=health.prebuiltEnabled ? await proveSource() : await json('/api/v1/patch',{
-      method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file
-    });
+    const result=health.prebuiltEnabled ? await proveSource() : await uploadPackage();
+    endStep(true);
+    startStep('link');
     await prepareDownload(result);
+    endStep(true);
   } catch(e) {
+    endStep(false);
     show('failed',{error:e.message});
   } finally {
+    status.hidden=false;
     busy=false;
     source.disabled=false;
     $('abi').disabled=false;

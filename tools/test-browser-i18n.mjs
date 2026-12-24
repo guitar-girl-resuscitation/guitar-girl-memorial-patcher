@@ -12,15 +12,15 @@ assert.doesNotMatch(fileInput,/\baccept\s*=/i);
 assert.match(html,/const ok=digest===health\.sourceSha256\.toUpperCase\(\)/);
 assert.match(html,/if\(busy\|\|!file\|\|!health\|\|digest!==health\.sourceSha256\.toUpperCase\(\)\)return/);
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},replaceChildren(...children){this.children=children}}}
+function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children}}}
 async function page(browserLanguage, stored, blocked=false, prebuilt=true){
  const nodes=new Map();
- for(const id of ['source','status','progress','language','filename','upload','hash','versions','abi','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
+ for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
  const storage={value:stored,getItem(){if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');this.value=v}};
- const context=vm.createContext({document,navigator:{language:browserLanguage},localStorage:storage,
+ const context=vm.createContext({document,performance,navigator:{language:browserLanguage},localStorage:storage,
   fetch:async()=>({ok:true,json:async()=>({prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
  vm.runInContext(script,context);
  await vm.runInContext('ready',context);
@@ -95,3 +95,65 @@ for (const abi of ['armeabi-v7a','arm64-v8a']) {
   assert.ok(en.nodes.get('status').children[1].textContent.includes(abi));
   await assert.rejects(vm.runInContext('prepareDownload({downloadToken:"legacy"})',en.context));
 }
+
+for(const cached of [true,false]){
+  const {context,nodes}=await page('en',null,false,cached);
+  const log=nodes.get('logLines'), badge=nodes.get('cacheHit');
+  assert.equal(nodes.get('patchLog').hidden,true);
+  vm.runInContext("file={size:4096}; digest='ABCD'; status.querySelector=()=>({focus(){}})",context);
+  context.fetch=async url=>{
+    assert.equal(nodes.get('status').hidden,true);
+    assert.equal(badge.hidden,true);
+    assert.equal(url,cached?'/api/v1/prebuilt/challenge':'/api/v1/patch');
+    throw Error('offline');
+  };
+  await nodes.get('upload').onclick();
+  const failedRow=log.children.at(-1);
+  assert.equal((cached?failedRow:failedRow.children[0]).className,'logLine fail');
+  assert.equal(nodes.get('status').hidden,false);
+  assert.equal(badge.hidden,true);
+  context.fetch=async url=>({ok:true,json:async()=>url.endsWith('challenge')?
+    {sourceSize:4096,offsets:[0],chunkSize:4096}:{downloadToken:'test'}});
+  context.btoa=btoa;
+  context.sample=new Blob([new Uint8Array(4096)]);
+  vm.runInContext('file=sample',context);
+  await nodes.get('upload').onclick();
+  assert.equal(log.children.length,3);
+  assert.ok(log.children.every(row=>(row.className==='buildDetails'?row.children[0]:row).className==='logLine ok'));
+  assert.equal(badge.hidden,!cached);
+  nodes.get('language').value='zh';nodes.get('language').onchange();
+  assert.equal(log.children[2].children[1].textContent,'下载链接已就绪');
+  nodes.get('abi').onchange();
+  assert.equal(nodes.get('patchLog').hidden,true);
+}
+console.log('build log: cache, upload, error, retry, language and reset OK');
+
+const full=await page('en',null,false,false);
+const ctx=full.context;
+Object.assign(ctx,{ReadableStream,TextDecoder});
+vm.runInContext("file={size:4096}; digest='ABCD'; status.querySelector=()=>({focus(){}})",ctx);
+for(const terminal of ['ready','failed','truncated']){
+  let send;
+  ctx.fetch=async(url,options)=>{
+    assert.equal(options.headers.Accept,'application/x-ndjson');
+    return new Response(new ReadableStream({start(c){send=c}}),{headers:{'Content-Type':'application/x-ndjson'}});
+  };
+  const work=full.nodes.get('upload').onclick();
+  const enc=new TextEncoder();
+  send.enqueue(enc.encode('{"stage":"extr'));
+  send.enqueue(enc.encode('act","ms":12}\n{"stage":"merge","ms":35}\n'));
+  await new Promise(resolve=>setImmediate(resolve));
+  const detail=full.nodes.get('logLines').children[1];
+  detail.open=true;
+  const trace=detail.children[1];
+  assert.equal(trace.children.length,3);
+  assert.equal(trace.children[2].className,'logLine wait');
+  if(terminal==='ready')send.enqueue(enc.encode('{"ready":{"downloadToken":"demo"},"ms":93}\n'));
+  if(terminal==='failed')send.enqueue(enc.encode('{"failed":true,"status":500}\n'));
+  send.close();
+  await work;
+  assert.equal(full.nodes.get('logLines').children[1].open,true);
+  assert.equal(trace.children[2].className,terminal==='ready'?'logLine ok':'logLine fail');
+  assert.equal(full.nodes.get('status').className,terminal==='ready'?'complete':'error');
+}
+console.log('build stream: split packets, live updates, retained expansion, failure and truncation OK');

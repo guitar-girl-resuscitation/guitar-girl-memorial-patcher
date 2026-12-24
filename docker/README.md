@@ -46,7 +46,7 @@ replace the data bind mount and does not need the host chown step.
 Reserve at least 12 GB on the data filesystem and enforce a disk quota for
 public deployments. This volume contains packaging state, not players' saves.
 
-## Optional one-time preparation
+## Optional Verified Patch Cache
 
 Place your supported original XAPK at `input/original.xapk` **before starting**
 the container. Ensure UID 10001 can read it. Its SHA-256 must be:
@@ -55,7 +55,7 @@ the container. Ensure UID 10001 can read it. Its SHA-256 must be:
 E395AD8A0BF09EA9425D7751388D61C31E9B63411640A716432AC97940BB9FAC
 ```
 
-A valid original enables startup preparation once per build identity. Visitors
+The worker validates the original and warms the cache once per build identity. Visitors
 prove possession of their own original via local hash and fresh random chunks,
 then download the cached output. They do not trigger another heavy build.
 Restarting the same release reuses validated output.
@@ -100,14 +100,14 @@ location / {
 Bypass Cloudflare caching for this hostname. API/download tokens must not be
 cached. Built-in limits and failure bans remain active; bans are process-local.
 Cloudflare body-size/time limits still apply: nginx settings and Tunnel cannot
-override them. Prefer prebuilt mode for this large XAPK on lower-tier plans.
+override them. Prefer Verified Patch Cache for this large XAPK on lower-tier plans.
 No chunked full-upload or asynchronous build API is currently provided.
 
 ## Updates and persistence
 
 The stable Python supervisor checks GitHub on startup and hourly, verifies and
-downloads the precompiled worker and matched Patch/Server runtime, and prebuilds
-the optional original before activation. Failures restore the previous worker.
+downloads the precompiled worker and matched Patch/Server runtime, and warms
+the optional patch cache before activation. Failures restore the previous worker.
 An Android revision is reserved per generation in `/data/updates`, not per
 download or restart. No Docker rebuild is needed for compatible runtime/worker
 updates. An incompatible worker API or changed base-system dependency may still

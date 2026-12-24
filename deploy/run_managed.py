@@ -2,7 +2,7 @@
 """Stable Linux supervisor. Only verified GitHub worker/runtime releases are executed.
 
 Configuration, signing identity and original XAPK remain operator-owned. Each
-generation is immutable; updates drain the old worker, prebuild, then switch.
+generation is immutable; updates drain the old worker, warm the patch cache, then switch.
 No game input, signing secret or save is sent to GitHub.
 """
 import argparse
@@ -393,10 +393,10 @@ def stop(child):
 
 
 def activate(candidate, active, child, state, state_path, pair):
-    """Publish only after prebuild and health; restore the old worker on failure.
+    """Publish only after cache warmup and health checks; restore the old worker on failure.
 
     The caller has already durably reserved the version counter. Keep that
-    reservation even when prebuild fails, but never advertise the failed pair.
+    reservation even when cache warmup fails, but never advertise the failed pair.
     """
     candidate_child = None
     try:
@@ -482,7 +482,7 @@ class BlueGreen:
         candidate = self.backend(candidate)
         new_child = None
         try:
-            # Prebuild happens inside startup, under the cross-process lock.
+            # Cache warmup happens inside startup, under the cross-process lock.
             # The old process and its streamed downloads remain untouched.
             new_child = start(candidate)
             if not ready(candidate, new_child):

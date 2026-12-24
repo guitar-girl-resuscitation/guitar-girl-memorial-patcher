@@ -56,7 +56,7 @@ The file is relative to that private directory and cannot escape it. Supply the
 original split privately; this repository/releases do not contain it. Restart
 the supervisor with auto-updates enabled. It fetches a universal-capable worker
 and both runtime archives, requires matching Patch/Server commits, DEX and policy,
-then prebuilds a new immutable generation. Failure retains the previous generation.
+then warms the patch cache for the new immutable generation. Failure retains the previous generation.
 It does not rewrite the operator config, key, package name or version history.
 
 现有 V8 原包无需替换。差量覆盖包在 `private/` 添加上述描述及已校验的 V7 原始

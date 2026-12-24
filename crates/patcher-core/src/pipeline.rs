@@ -102,6 +102,14 @@ pub enum PipelineError {
     OutputValidation(String),
 }
 
+/// Public progress events never include tool output, paths or signing parameters.
+#[derive(Clone, Copy, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BuildStage {
+    CheckSource, CheckCache, ValidateRuntime, Extract, Manifest, Master, Policy,
+    Assets, Bootstrap, Native, Merge, Sign, ValidateApk, Checksum, Arm32, Arm64, Publish,
+}
+
 impl Pipeline {
     pub fn run(
         &self,
@@ -112,6 +120,21 @@ impl Pipeline {
         output: &Path,
         memorial_revision: u32,
     ) -> Result<(), PipelineError> {
+        self.run_with_progress(source, manifest, verified, plan, output, memorial_revision, &|_| {})
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_with_progress(
+        &self,
+        source: &Path,
+        manifest: &CompatibilityManifest,
+        verified: &VerifiedPackage,
+        plan: &PatchPlan,
+        output: &Path,
+        memorial_revision: u32,
+        progress: &dyn Fn(BuildStage),
+    ) -> Result<(), PipelineError> {
+        progress(BuildStage::ValidateRuntime);
         let version =
             crate::AndroidVersion::deployment(memorial_revision, plan.deployment_revision)?;
         if output.exists() {
@@ -132,6 +155,7 @@ impl Pipeline {
             .tempdir_in(&self.work_root)?;
         let extracted = workspace.path().join("xapk");
         fs::create_dir(&extracted)?;
+        progress(BuildStage::Extract);
         extract_xapk(source, &extracted)?;
         enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
         verify_embedded_payloads(&extracted, manifest, workspace.path())?;
@@ -159,6 +183,7 @@ impl Pipeline {
         fs::create_dir(&signed_dir)?;
         fs::create_dir(&framework_dir)?;
 
+        progress(BuildStage::Manifest);
         let mut rebuilt = BTreeMap::new();
         for split in &output_manifest.source.splits {
             let decoded = workspace.path().join("decoded").join(&split.name);
@@ -267,6 +292,7 @@ impl Pipeline {
             enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
         }
 
+        progress(BuildStage::Master);
         let master = workspace.path().join("master.sqlite");
         let table_bundle = workspace.path().join("table_db.ab");
         let transformed_table_bundle = workspace.path().join("table_db.memorial.ab");
@@ -288,6 +314,7 @@ impl Pipeline {
             ],
             self.tool_timeout(),
         )?;
+        progress(BuildStage::Policy);
         run_checked(
             &self.tools.python,
             &[
@@ -326,6 +353,7 @@ impl Pipeline {
             .get("base_assets.apk")
             .ok_or_else(|| PipelineError::MissingXapkEntry("base_assets.apk".into()))?
             .clone();
+        progress(BuildStage::Assets);
         let patched_assets = unsigned_dir.join("base-assets-policy.apk");
         let metadata_names = [
             "Android",
@@ -384,6 +412,7 @@ impl Pipeline {
             .get(base_name)
             .ok_or(PipelineError::MissingBase)?
             .clone();
+        progress(BuildStage::Bootstrap);
         let bootstrap_dex_name = next_dex_name(&base)?;
         let patched_base = unsigned_dir.join("base-injected.apk");
         let update_provenance = workspace.path().join("update-source.json");
@@ -423,6 +452,7 @@ impl Pipeline {
         let arm = rebuilt
             .get(manifest.source.abi.split_name())
             .ok_or_else(|| PipelineError::MissingXapkEntry(manifest.source.abi.split_name().into()))?;
+        progress(BuildStage::Native);
         let patched_arm = unsigned_dir.join("native-injected.apk");
         append_zip_entries(
             arm,
@@ -446,13 +476,16 @@ impl Pipeline {
         enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
 
         if standalone {
+            progress(BuildStage::Merge);
             let unsigned = unsigned_dir.join("standalone.apk");
             standalone::merge(&rebuilt, base_name, &unsigned, None)?;
             let signed = signed_dir.join("standalone.apk");
+            progress(BuildStage::Sign);
             self.sign(&unsigned, &signed, plan, version_code, &version_name, true)?;
             let mut abis = Vec::new();
             if rebuilt.contains_key("config.arm64_v8a.apk") { abis.push("arm64-v8a"); }
             if rebuilt.contains_key("config.armeabi_v7a.apk") { abis.push("armeabi-v7a"); }
+            progress(BuildStage::ValidateApk);
             standalone::check(&signed, &abis)?;
             let table = zip_member_sha256(&signed, "assets/AssetBundles/Android/table/table_db.ab")?;
             if !table.eq_ignore_ascii_case(&transformed_table_bundle_sha256) {

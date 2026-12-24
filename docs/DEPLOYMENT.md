@@ -23,28 +23,37 @@ the same policy fingerprint. The runtime library is shipped as `libggfm_server.s
 
 ## Modes
 
-Full upload mode hashes in the browser, streams at most 768 MiB, verifies the
-complete XAPK again on the server, and builds in a request-scoped temporary
-directory. The temporary upload and intermediates are removed when the worker
+### Full upload
+
+The browser checks the file hash and uploads up to 768 MiB. The server verifies
+the entire XAPK on each request, then checks for a matching cached APK before
+running a build. The temporary upload and intermediates are removed when the worker
 finishes, even if the browser disconnected. Exactly one heavy worker may run;
 new uploads receive HTTP 503 while it is busy. Uploads time out after ten
 minutes total or thirty seconds without a chunk.
 
-Prebuilt mode is opt-in. The operator source remains outside the repository.
-The browser must first match the public full-file hash, then answer a fresh,
-single-use challenge containing eight random 64 KiB ranges. A successful proof
-grants a one-use token that the page exchanges for a retryable ten-minute download link for an operator-verified cached
-output. At startup, the server validates the operator source and builds or
-verifies the cached output before enabling this mode. No valid operator file
-means automatic full-upload mode, not a broken prebuilt button. The browser
-selects the mode using `/healthz`; there is only one action button.
+### Verified Patch Cache
+
+This optional patch cache uses a proof-of-possession check. Keep the original
+XAPK outside the repository. At startup the worker validates it and builds or
+verifies the matching signed APK in private storage. A missing or invalid
+original selects full upload. The page reads `/healthz` to choose the flow.
+
+Each visitor selects their own original. After a local hash check, the browser
+answers a single-use challenge with eight random 64 KiB ranges. The server
+checks those bytes before granting a one-use token. The page exchanges it for
+a retryable ten-minute link to the cached APK. The worker can serve a cache hit without
+receiving the full XAPK or running the build pipeline for that visitor. The APK download still transfers the full file.
+
+Existing integrations keep the configuration key `prebuilt.operatorSourceXapk`,
+the health field `prebuiltEnabled` and the `/api/v1/prebuilt/` routes.
 
 Do not expose cache, work, source or signing directories through a static web
-server. Cached XAPKs contain game resources and must never become Release
-assets or Git files. Prebuilt mode is an explicit operator opt-in; a chunk
-challenge is a possession check, not proof of copyright permission.
+server. Cached APKs contain game resources and must never become Release
+assets or Git files. Operators remain responsible for distribution rights.
+A successful challenge only checks file possession.
 
-Original/operator files and prepared results are immutable while running.
+Original files and cached APKs are immutable while running.
 Replacing them requires restarting the patcher for full validation. Per-user
 proof reads only challenged ranges, never rebuilds or hashes the entire output.
 The cache identity includes the source SHA, exact Patch commit, Server SHA/ABI,
@@ -130,7 +139,7 @@ incompatible worker API is rejected rather than silently upgrading the OS.
 Each candidate reserves a new deployment generation. Web-only deployments
 keep the previous signed APK version and verify the cached set before serving.
 With the [stable ingress](BLUE_GREEN.md), the old worker keeps serving while the
-candidate prebuilds the optional operator XAPK under a shared OS build lock.
+candidate warms the optional patch cache under a shared OS build lock.
 After 30 seconds of stable health, new traffic switches; old challenges, tokens
 and streams still reach the old worker until drained. Failure leaves the old
 worker online; failed revisions are not reused. Legacy entries without a gateway
@@ -164,7 +173,7 @@ download or restart. Keep `versions.revision` unset in numbered releases;
 
 Docker 默认使用独立入口自动检查 Patcher 与 Patch 的 GitHub 发布。
 仅 Patch 更新时直接复用已编译 worker；仅 Patcher 更新时复用运行时。
-新版先校验哈希与版本，通过跨进程构建锁后台预构建原包，连续健康 30 秒后切流，
+新版先校验哈希与版本，通过跨进程构建锁在后台预热补丁缓存，连续健康 30 秒后切流，
 旧下载和令牌保留到排空；失败继续服务旧版。旧部署需要先安装一次常驻入口
 增量包；未装入口仍有维护窗口。详见 [持续服务更新](BLUE_GREEN.md)。每次有效候选分配持久化的递增
 版本号，不随访客下载或进程重启增加，失败版本号也不复用。

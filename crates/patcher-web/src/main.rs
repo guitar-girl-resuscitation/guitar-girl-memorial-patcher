@@ -18,7 +18,7 @@ use axum::{
 };
 use futures_util::StreamExt;
 use ggfm_patcher_core::{
-    ArtifactVersions, ChallengeError, ChallengeState, ChunkChallenge, ChunkProof,
+    ArtifactVersions, BuildStage, ChallengeError, ChallengeState, ChunkChallenge, ChunkProof,
     CompatibilityManifest, Limits, PatchArtifacts, PatchPlan, Pipeline, SigningConfig, Toolchain,
     sha256_file, verify_xapk,
 };
@@ -352,19 +352,20 @@ fn prepare_operator_source(
     };
     let source = &config.operator_source_xapk;
     if !source.is_file() {
-        tracing::info!("operator source absent; complete verified uploads required");
+        tracing::info!("patch cache source absent; complete verified uploads required");
         return Ok(None);
     }
     if let Err(error) = verify_xapk(source, &state.compatibility, Limits::default()) {
-        tracing::warn!(%error, "operator source rejected; complete verified uploads required");
+        tracing::warn!(%error, "patch cache source rejected; complete verified uploads required");
         return Ok(None);
     }
-    tracing::info!("preparing verified operator package once before serving requests");
+    tracing::info!("warming Verified Patch Cache before serving requests");
     let (cache_key, output) = build_or_reuse(
         state,
         source,
         state.config.application_id.as_deref(),
         state.config.versions.revision,
+        &|_| {},
     )?;
     let source_meta = fs::metadata(source)?;
     let output_meta = fs::metadata(&output)?;
@@ -395,13 +396,13 @@ fn verify_prepared_metadata(prebuilt: &PreparedSource) -> Result<(), WebError> {
         let meta = fs::metadata(path).map_err(|_| {
             WebError(
                 StatusCode::SERVICE_UNAVAILABLE,
-                "prepared file unavailable; restart the deployment to revalidate".into(),
+                "patch cache file unavailable; restart the deployment to revalidate".into(),
             )
         })?;
         if meta.len() != length || meta.modified().ok() != Some(modified) {
             return Err(WebError(
                 StatusCode::SERVICE_UNAVAILABLE,
-                "prepared file changed; restart the deployment to revalidate".into(),
+                "patch cache file changed; restart the deployment to revalidate".into(),
             ));
         }
     }
@@ -522,11 +523,11 @@ async fn patch_upload(
     State(state): State<AppState>,
     headers: HeaderMap,
     request: Request,
-) -> Result<Json<PatchReady>, WebError> {
+) -> Result<Response, WebError> {
     if state.prebuilt.is_some() {
         return Err(WebError(
             StatusCode::CONFLICT,
-            "use the possession challenge for the prepared package".into(),
+            "complete the file possession check to use Verified Patch Cache".into(),
         ));
     }
     let permit = state.worker.clone().try_acquire_owned().map_err(|_| {
@@ -559,36 +560,62 @@ async fn patch_upload(
     .await
     .map_err(|_| WebError(StatusCode::REQUEST_TIMEOUT, "upload timed out".into()))??;
 
-    let state_for_job = state.clone();
-    let source_for_job = source.clone();
-    let result = tokio::task::spawn_blocking(move || {
-        // These owners must survive cancellation of the HTTP request future.
-        // Never allow a disconnected client to release the heavy-worker slot
-        // or remove a source still being read by the blocking pipeline.
-        let _permit = permit;
-        let _upload = temp;
-        verify_xapk(
-            &source_for_job,
-            &state_for_job.compatibility,
-            Limits::default(),
-        )
-        .map_err(|_| {
-            WebError(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "unsupported or invalid XAPK".into(),
-            )
+    // Reject bad uploads before committing HTTP 200 so admission and failure
+    // accounting are identical for streamed and legacy callers.
+    let compatibility = state.compatibility.clone();
+    let (permit, temp, source) = tokio::task::spawn_blocking(move || {
+        verify_xapk(&source, &compatibility, Limits::default()).map_err(|_| {
+            WebError(StatusCode::UNPROCESSABLE_ENTITY, "unsupported or invalid XAPK".into())
         })?;
-        build_or_reuse(
-            &state_for_job,
-            &source_for_job,
-            application_id.as_deref(),
-            state_for_job.config.versions.revision,
-        )
-        .map_err(internal)
-    })
-    .await
-    .map_err(internal)??;
-    grant_download(&state, result.0, result.1).await
+        Ok::<_, WebError>((permit, temp, source))
+    }).await.map_err(internal)??;
+
+    let streaming = headers.get(header::ACCEPT).is_some_and(|v| v == "application/x-ndjson");
+    let (tx, rx) = tokio::sync::mpsc::channel(32);
+    let worker = state.clone();
+    let job = tokio::task::spawn_blocking(move || {
+        // The worker owns both until completion, even on disconnect.
+        let (_permit, _upload) = (permit, temp);
+        let start = std::time::Instant::now();
+        build_or_reuse(&worker, &source, application_id.as_deref(),
+            worker.config.versions.revision, &|stage| {
+                if streaming {
+                    let _ = tx.try_send((stage, start.elapsed().as_millis() as u64));
+                }
+            }).map(|pair| (pair, start.elapsed().as_millis() as u64)).map_err(internal)
+    });
+    let finish = async move {
+        let ((key, path), ms) = job.await.map_err(internal)??;
+        Ok::<_, WebError>((grant_download(&state, key, path).await?.0, ms))
+    };
+    if !streaming {
+        return Ok(Json(finish.await?.0).into_response());
+    }
+    Ok(build_stream(rx, finish))
+}
+
+fn build_stream(
+    rx: tokio::sync::mpsc::Receiver<(BuildStage, u64)>,
+    finish: impl std::future::Future<Output = Result<(PatchReady, u64), WebError>> + Send + 'static,
+) -> Response {
+    use futures_util::stream;
+    use serde_json::json;
+    let steps = stream::unfold(rx, |mut rx| async move {
+        let (stage, ms) = rx.recv().await?;
+        Some((json!({"stage":stage,"ms":ms}), rx))
+    });
+    let end = stream::once(async move {
+        match finish.await {
+            Ok((ready, ms)) => json!({"ready":ready,"ms":ms}),
+            Err(WebError(status, reason)) => {
+                tracing::error!(%status, diagnostic = %reason, "patch stream failed");
+                json!({"failed":true,"status":status.as_u16()})
+            }
+        }
+    });
+    let body = Body::from_stream(steps.chain(end).map(|event|
+        Ok::<_, std::convert::Infallible>(format!("{event}\n"))));
+    ([("content-type", "application/x-ndjson"), ("x-accel-buffering", "no")], body).into_response()
 }
 
 async fn issue_challenge(
@@ -598,7 +625,7 @@ async fn issue_challenge(
     let prebuilt = state.prebuilt.as_ref().ok_or_else(|| {
         WebError(
             StatusCode::NOT_FOUND,
-            "prebuilt distribution is disabled".into(),
+            "Verified Patch Cache is disabled".into(),
         )
     })?;
     if !request
@@ -634,7 +661,7 @@ async fn prove_challenge(
     let prebuilt = state.prebuilt.as_ref().ok_or_else(|| {
         WebError(
             StatusCode::NOT_FOUND,
-            "prebuilt distribution is disabled".into(),
+            "Verified Patch Cache is disabled".into(),
         )
     })?;
     let challenge = state
@@ -797,8 +824,10 @@ fn build_or_reuse(
     source: &Path,
     application_id: Option<&str>,
     revision: u32,
+    progress: &dyn Fn(BuildStage),
 ) -> Result<(String, PathBuf), String> {
-    // Shared across blue/green processes, including operator prebuilds. The
+    progress(BuildStage::CheckSource);
+    // Shared across blue/green processes, including patch cache warmups. The
     // open file owns the OS lock through success, errors and cancellation.
     let _global_build = gateway::build_lock().map_err(|error| error.to_string())?;
     let verified = verify_xapk(source, &state.compatibility, Limits::default())
@@ -822,6 +851,7 @@ fn build_or_reuse(
         return Err("retained APK set missing; restart worker to prepare a new release".into());
     }
     if output.exists() {
+        progress(BuildStage::CheckCache);
         let expected = fs::read_to_string(&checksum)
             .map_err(|_| "cached APK has no verified SHA-256 sidecar".to_owned())?;
         let actual = sha256_file(&output).map_err(|error| error.to_string())?;
@@ -830,23 +860,27 @@ fn build_or_reuse(
         }
     } else {
         pipeline(&state.config)
-            .run(
+            .run_with_progress(
                 source,
                 &state.compatibility,
                 &verified,
                 &plan,
                 &output,
                 revision,
+                progress,
             )
             .map_err(|error| error.to_string())?;
+        progress(BuildStage::Checksum);
         let digest = sha256_file(&output).map_err(|error| error.to_string())?;
         write_checksum_noclobber(&checksum, &digest)?;
     }
     if state.config.artifacts.additional_native.is_some() {
         for abi in ["armeabi-v7a", "arm64-v8a"] {
+            progress(if abi == "armeabi-v7a" { BuildStage::Arm32 } else { BuildStage::Arm64 });
             prepare_variant(&output, abi, &pipeline(&state.config), &plan, revision)?;
         }
     }
+    progress(BuildStage::Publish);
     releases::publish(state).map_err(|e| e.to_string())?;
     Ok((plan.cache_key, output))
 }
@@ -1020,6 +1054,43 @@ mod tests {
             proof_error(ChallengeError::ProofMismatch).0,
             StatusCode::UNAUTHORIZED
         );
+    }
+
+    #[tokio::test]
+    async fn build_stream_emits_steps_before_finish_and_keeps_errors_private() {
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        let response = build_stream(rx, async { Err(internal("private/path")) });
+        assert_eq!(response.headers()["x-accel-buffering"], "no");
+        let mut stream = response.into_body().into_data_stream();
+        tx.send((BuildStage::ValidateApk, 45)).await.unwrap();
+        let first = tokio::time::timeout(Duration::from_secs(2), stream.next())
+            .await.unwrap().unwrap().unwrap();
+        assert!(first.ends_with(b"\n"));
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&first).unwrap(),
+            serde_json::json!({"stage":"validateApk","ms":45}));
+        drop(tx);
+        let last = stream.next().await.unwrap().unwrap();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&last).unwrap(),
+            serde_json::json!({"failed":true,"status":500}));
+        assert!(stream.next().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn build_stream_returns_download_grant_only_at_the_end() {
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        tx.send((BuildStage::Publish, 77)).await.unwrap();
+        drop(tx);
+        let response = build_stream(rx, async {
+            Ok((PatchReady { transfer_supported: true, cache_key: "key".into(),
+                download_token: "grant".into(), expires_at: 120 }, 90))
+        });
+        let mut stream = response.into_body().into_data_stream();
+        let first = stream.next().await.unwrap().unwrap();
+        assert!(!String::from_utf8_lossy(&first).contains("grant"));
+        let last = stream.next().await.unwrap().unwrap();
+        let event: serde_json::Value = serde_json::from_slice(&last).unwrap();
+        assert_eq!(event["ready"]["downloadToken"], "grant");
+        assert_eq!(event["ms"], 90);
     }
 
     fn test_state(dir: &Path) -> AppState {
