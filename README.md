@@ -2,6 +2,8 @@
 
 English · [简体中文](README.zh-CN.md)
 
+**Discord Rich Presence** is optional on [configured sites](docs/DEPLOYMENT.md#optional-discord-rich-presence). Select it when building the APK, then turn it on in launcher settings to share your chapter, Lily’s level, music or stage and elapsed time with Discord. Both choices default to off. The standard APK works offline without the Discord SDK.
+
 Architecture support and source-package limitations: [Android ABI selection](docs/ANDROID_ABI.md).
 
 Leave **Architecture** on **Standard** unless you need a specific build. Dual-ABI sites also offer ARMv7-only and ARM64-only downloads. If the 64-bit app closes on startup, try ARMv7 only if your device supports 32-bit apps. Export your saves first and update in place from the same site. Choose the same mode again on future visits.

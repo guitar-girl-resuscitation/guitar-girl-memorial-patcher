@@ -205,12 +205,42 @@ def load_native_overlay(config_path, base):
     return result
 
 
+def load_discord_overlay(config_path, base):
+    """A private, relocatable SDK payload next to patcher.json."""
+    private = config_path.resolve().parent
+    descriptor = private / "discord.json"
+    if not descriptor.exists():
+        return base
+    document = json.loads(descriptor.read_text(encoding="utf-8"))
+    if set(document) != {"discord"} or "discord" in base:
+        raise ValueError("configure Discord in exactly one location")
+    bundle = document["discord"]
+    folder = (private / bundle["directory"]).resolve(strict=True)
+    if not folder.is_relative_to(private) or not folder.is_dir():
+        raise ValueError("Discord directory must be under private/")
+    expected = {"classes.dex", "notices.txt"} | {
+        f"{abi}/{name}" for abi in ("arm64-v8a", "armeabi-v7a")
+        for name in ("libdiscord_partner_sdk.so", "libggfm_discord.so")}
+    if set(bundle["sha256"]) != expected:
+        raise ValueError("incomplete Discord bundle")
+    for name in expected:
+        path = (folder / name).resolve(strict=True)
+        if not path.is_relative_to(folder) or not path.is_file() or digest(path) != bundle["sha256"][name].upper():
+            raise ValueError("invalid Discord bundle file " + name)
+    return dict(base, discord=dict(bundle, directory=str(folder)))
+
+
 def stage(root, base, worker_release, patch_release, previous_revision, supplement_release=None):
     worker_dir = root / "artifacts" / worker_release["asset"]["digest"].split(":")[1]
     patch_dir = root / "artifacts" / patch_release["asset"]["digest"].split(":")[1]
     metadata = download(worker_release, worker_dir, WORKER_FILES, "patcher-linux-x64")
     if metadata.get("workerApiVersion") != 1:
         raise ValueError("worker needs a newer deployment entry point")
+    if base.get("discord"):
+        binary = worker_dir / "ggfm-patcher-web"
+        binary.chmod(0o755)
+        if not supports_capability(binary, "discordPresence"):
+            raise ValueError("waiting for a worker with optional Discord support")
     if base.get("universalArmv7Source"):
         binary = worker_dir / "ggfm-patcher-web"
         binary.chmod(0o755)
@@ -329,12 +359,16 @@ def start(generation):
 
 
 def supports_universal_arm(binary):
+    return supports_capability(binary, "universalArm")
+
+
+def supports_capability(binary, capability):
     env = dict(os.environ)
     env.pop("GGFM_PATCHER_CONFIG", None)
     try:
         result = subprocess.run([str(binary), "--network-capabilities"], check=True,
                                 capture_output=True, text=True, timeout=10, env=env)
-        return json.loads(result.stdout).get("universalArm") is True
+        return json.loads(result.stdout).get(capability) is True
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
 
@@ -751,6 +785,7 @@ def main():
     lock = (root / "supervisor.lock").open("a+")
     fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     base = load_native_overlay(args.config, json.loads(args.config.read_text()))
+    base = load_discord_overlay(args.config, base)
     identity = {"applicationId": base.get("applicationId"), "signer": base["signing"]["fingerprint"],
                 "origin": base.get("security", {}).get("publicOrigin")}
     state_path = root / "state.json"
@@ -815,6 +850,9 @@ def main():
                     worker_release = release(WORKER, "ggfm-patcher-linux-x64.zip")
                     patch_release = release(PATCH, "ggfm-" + runtime_profile(base)[1] + ".zip")
                     pair = worker_release["asset"]["digest"] + "/" + patch_release["asset"]["digest"]
+                    if base.get("discord"):
+                        encoded = json.dumps(base["discord"], sort_keys=True).encode()
+                        pair += "/discord-v1/" + hashlib.sha256(encoded).hexdigest()
                     supplement_release = None
                     if base.get("universalArmv7Source"):
                         supplement_release = release(PATCH, "ggfm-patch-android-armv7.zip")

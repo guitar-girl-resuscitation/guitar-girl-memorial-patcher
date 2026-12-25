@@ -40,6 +40,7 @@ mod releases;
 #[serde(rename_all = "camelCase")]
 struct Config {
     listen: String,
+    discord: Option<ggfm_patcher_core::DiscordBundle>,
     compatibility_manifest: PathBuf,
     cache_root: PathBuf,
     work_root: PathBuf,
@@ -157,6 +158,7 @@ struct Health {
     apk_revision: u32,
     components: serde_json::Value,
     android_abis: serde_json::Value,
+    discord_available: bool,
 }
 
 #[derive(Serialize)]
@@ -199,7 +201,7 @@ impl IntoResponse for WebError {
 #[tokio::main(worker_threads = 2)]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("--network-capabilities") {
-        println!("{{\"lanProxy\":true,\"universalArm\":true,\"blueGreen\":true,\"apiVersion\":1}}");
+        println!("{{\"lanProxy\":true,\"universalArm\":true,\"blueGreen\":true,\"discordPresence\":true,\"apiVersion\":1}}");
         return Ok(());
     }
     tracing_subscriber::fmt()
@@ -341,7 +343,13 @@ fn deployment_fingerprint(config: &Config) -> Result<String, Box<dyn std::error:
                 &extra.bootstrap_so_sha256, &extra.dobby_sha256, &extra.server_sha256))
         }).transpose()?,
     }))?;
-    Ok(hex::encode_upper(Sha256::digest(provenance)))
+    let mut hash = Sha256::new();
+    hash.update(provenance);
+    if let Some(bundle) = &config.discord {
+        bundle.validate()?;
+        hash.update(serde_json::to_vec(&("discord-v1", &bundle.application_id, &bundle.large_image, &bundle.sha256))?);
+    }
+    Ok(hex::encode_upper(hash.finalize()))
 }
 
 fn prepare_operator_source(
@@ -425,6 +433,7 @@ async fn health(State(state): State<AppState>) -> Json<Health> {
         apk_revision: state.apk_version().revision,
         components: component_versions(&state.config.versions),
         android_abis: supported_output_abis(&state),
+        discord_available: state.config.discord.is_some(),
     })
 }
 
@@ -707,7 +716,16 @@ async fn start_transfer(
         return Err(WebError(StatusCode::GONE, "download grant expired".into()));
     }
     let mut transfer = DownloadGrant { transfer: true, ..grant.clone() };
-    let requested = match uri.query() {
+    let query = uri.query();
+    let discord = query.is_some_and(|q| q.ends_with("&discord=1"));
+    if discord {
+        if state.config.discord.is_none() {
+            return Err(WebError(StatusCode::BAD_REQUEST, "Discord unavailable".into()));
+        }
+        transfer.path = discord_path(&grant.path);
+        transfer.suffix = "-discord";
+    }
+    let requested = match query.map(|q| q.strip_suffix("&discord=1").unwrap_or(q)) {
         None | Some("abi=standard") => None,
         Some("abi=arm64-v8a") => Some(("arm64-v8a", "-arm64-v8a")),
         Some("abi=armeabi-v7a") => Some(("armeabi-v7a", "-armeabi-v7a")),
@@ -715,14 +733,18 @@ async fn start_transfer(
     };
     if let Some((abi, suffix)) = requested {
         if state.config.artifacts.additional_native.is_some() {
-            transfer.path = variant_path(&grant.path, abi);
+            transfer.path = variant_path(&transfer.path, abi);
         } else if !supported_output_abis(&state).as_array().unwrap().iter().any(|value| value == abi) {
             return Err(WebError(StatusCode::BAD_REQUEST, "architecture unavailable".into()));
         }
         if !transfer.path.is_file() {
             return Err(WebError(StatusCode::SERVICE_UNAVAILABLE, "package unavailable".into()));
         }
-        transfer.suffix = suffix;
+        transfer.suffix = match (discord, abi) {
+            (true, "arm64-v8a") => "-discord-arm64-v8a",
+            (true, "armeabi-v7a") => "-discord-armeabi-v7a",
+            _ => suffix,
+        };
     }
     // Use the chosen variant, not the source XAPK or an unrelated standard APK.
     let sha256 = fs::read_to_string(transfer.path.with_extension("sha256")).map_err(internal)?;
@@ -736,6 +758,7 @@ async fn start_transfer(
         "downloadToken": next,
         "apkSha256": sha256,
         "signerSha256": state.config.signing.fingerprint,
+        "discord": discord,
         "abi": requested.map(|(abi, _)| abi).unwrap_or("standard"),
     })))
 }
@@ -846,43 +869,56 @@ fn build_or_reuse(
     plan.deployment_revision = state.config.versions.deployment_revision;
     plan.cache_key = state.apk_key();
     let output = state.apk_root().join(format!("{}.apk", plan.cache_key));
-    let checksum = output.with_extension("sha256");
     if state.retained.is_some() && !state.complete_set(&output) {
         return Err("retained APK set missing; restart worker to prepare a new release".into());
     }
-    if output.exists() {
-        progress(BuildStage::CheckCache);
-        let expected = fs::read_to_string(&checksum)
-            .map_err(|_| "cached APK has no verified SHA-256 sidecar".to_owned())?;
-        let actual = sha256_file(&output).map_err(|error| error.to_string())?;
-        if !actual.eq_ignore_ascii_case(expected.trim()) {
-            return Err("cached APK failed its SHA-256 sidecar check".into());
+    let prepare = |output: &Path, builder: Pipeline| -> Result<(), String> {
+        let checksum = output.with_extension("sha256");
+        if output.exists() {
+            progress(BuildStage::CheckCache);
+            let expected = fs::read_to_string(&checksum)
+                .map_err(|_| "cached APK has no verified SHA-256 sidecar".to_owned())?;
+            let actual = sha256_file(output).map_err(|error| error.to_string())?;
+            if !actual.eq_ignore_ascii_case(expected.trim()) {
+                return Err("cached APK failed its SHA-256 sidecar check".into());
+            }
+        } else {
+            builder
+                .run_with_progress(
+                    source,
+                    &state.compatibility,
+                    &verified,
+                    &plan,
+                    output,
+                    revision,
+                    progress,
+                )
+                .map_err(|error| error.to_string())?;
+            progress(BuildStage::Checksum);
+            let digest = sha256_file(&output).map_err(|error| error.to_string())?;
+            write_checksum_noclobber(&checksum, &digest)?;
         }
-    } else {
-        pipeline(&state.config)
-            .run_with_progress(
-                source,
-                &state.compatibility,
-                &verified,
-                &plan,
-                &output,
-                revision,
-                progress,
-            )
-            .map_err(|error| error.to_string())?;
-        progress(BuildStage::Checksum);
-        let digest = sha256_file(&output).map_err(|error| error.to_string())?;
-        write_checksum_noclobber(&checksum, &digest)?;
-    }
-    if state.config.artifacts.additional_native.is_some() {
-        for abi in ["armeabi-v7a", "arm64-v8a"] {
-            progress(if abi == "armeabi-v7a" { BuildStage::Arm32 } else { BuildStage::Arm64 });
-            prepare_variant(&output, abi, &pipeline(&state.config), &plan, revision)?;
+        if state.config.artifacts.additional_native.is_some() {
+            for abi in ["armeabi-v7a", "arm64-v8a"] {
+                progress(if abi == "armeabi-v7a" { BuildStage::Arm32 } else { BuildStage::Arm64 });
+                prepare_variant(output, abi, &builder, &plan, revision)?;
+            }
         }
+        Ok(())
+    };
+    prepare(&output, pipeline(&state.config))?;
+    if let Some(bundle) = &state.config.discord {
+        let mut builder = pipeline(&state.config);
+        builder.artifacts.discord = Some(bundle.clone());
+        prepare(&discord_path(&output), builder)?;
     }
     progress(BuildStage::Publish);
     releases::publish(state).map_err(|e| e.to_string())?;
     Ok((plan.cache_key, output))
+}
+
+fn discord_path(source: &Path) -> PathBuf {
+    variant_path(source, "discord-v1")
 }
 
 fn variant_path(source: &Path, abi: &str) -> PathBuf {
@@ -943,6 +979,7 @@ fn pipeline(config: &Config) -> Pipeline {
             apksigner: config.tools.apksigner.clone(),
         },
         artifacts: PatchArtifacts {
+            discord: None,
             additional_native: config.artifacts.additional_native.clone(),
             patch_root: config.artifacts.patch_root.clone(),
             bootstrap_dex: config.artifacts.bootstrap_dex.clone(),
@@ -1262,25 +1299,37 @@ mod tests {
         });
         let cache = "A".repeat(64);
         let source = dir.path().join(format!("{cache}.apk"));
-        for abi in ["standard", "armeabi-v7a", "arm64-v8a"] {
-            let path = if abi == "standard" { source.clone() } else { variant_path(&source, abi) };
-            fs::write(&path, abi).unwrap();
-            fs::write(path.with_extension("sha256"), hex::encode(Sha256::digest(abi))).unwrap();
-            let Json(grant) = grant_download(&state, cache.clone(), source.clone()).await.unwrap();
-            let Json(result) = start_transfer(State(state.clone()), AxumPath(grant.download_token),
-                format!("/?abi={abi}").parse().unwrap()).await.unwrap();
-            assert_eq!(result["abi"], abi);
-            let link = result["downloadToken"].as_str().unwrap().to_owned();
-            let response = download(State(state.clone()), AxumPath(link.clone()),
-                "/?ggfm-manifest=1".parse().unwrap()).await.unwrap();
-            let body = axum::body::to_bytes(response.into_body(), 2048).await.unwrap();
-            let meta: serde_json::Value = serde_json::from_slice(&body).unwrap();
-            assert_eq!(result["apkSha256"], meta["sha256"]);
-            assert_eq!(result["signerSha256"], state.config.signing.fingerprint);
-            assert_eq!(meta["cache"], path.file_stem().unwrap().to_str().unwrap());
-            let response = download(State(state.clone()), AxumPath(link),
-                "/?abi=standard".parse().unwrap()).await.unwrap();
-            assert_eq!(axum::body::to_bytes(response.into_body(),128).await.unwrap().as_ref(),abi.as_bytes());
+        Arc::make_mut(&mut state.config).discord = Some(ggfm_patcher_core::DiscordBundle {
+            application_id: "1111111111111111111".into(), large_image: String::new(),
+            directory: dir.path().into(), sha256: Default::default(),
+        });
+        for rpc in [false,true] {
+            let suffix = if rpc { "&discord=1" } else { "" };
+            let base = if rpc { discord_path(&source) } else { source.clone() };
+            for abi in ["standard", "armeabi-v7a", "arm64-v8a"] {
+                let path = if abi == "standard" { base.clone() } else { variant_path(&base, abi) };
+                let payload = format!("{abi}{suffix}");
+                fs::write(&path, &payload).unwrap();
+                fs::write(path.with_extension("sha256"), hex::encode(Sha256::digest(&payload))).unwrap();
+                let Json(grant) = grant_download(&state, cache.clone(), source.clone()).await.unwrap();
+                let Json(result) = start_transfer(State(state.clone()), AxumPath(grant.download_token),
+                    format!("/?abi={abi}{suffix}").parse().unwrap()).await.unwrap();
+                assert_eq!(result["abi"], abi);
+                assert_eq!(result["discord"], rpc);
+                let link = result["downloadToken"].as_str().unwrap().to_owned();
+                let response = download(State(state.clone()), AxumPath(link.clone()),
+                    "/?ggfm-manifest=1".parse().unwrap()).await.unwrap();
+                let body = axum::body::to_bytes(response.into_body(), 2048).await.unwrap();
+                let meta: serde_json::Value = serde_json::from_slice(&body).unwrap();
+                assert_eq!(meta["suffix"].as_str().unwrap().starts_with("-discord"),rpc);
+                assert_eq!(result["apkSha256"], meta["sha256"]);
+                assert_eq!(result["signerSha256"], state.config.signing.fingerprint);
+                assert_eq!(meta["cache"], path.file_stem().unwrap().to_str().unwrap());
+                let response = download(State(state.clone()), AxumPath(link),
+                    "/?abi=standard".parse().unwrap()).await.unwrap();
+                assert_eq!(axum::body::to_bytes(response.into_body(),128).await.unwrap().as_ref(),payload.as_bytes());
+            }
+            assert_eq!(state.complete_set(&source), rpc);
         }
     }
 
@@ -1337,7 +1386,7 @@ mod tests {
         let Json(grant) = grant_download(&state, "A".repeat(64), file).await.unwrap();
         let redeem = |uri: &str| start_transfer(State(state.clone()),
             AxumPath(grant.download_token.clone()), uri.parse().unwrap());
-        for uri in ["/?abi=../bad", "/?abi=armeabi-v7a", "/?abi=arm64-v8a&abi=standard"] {
+        for uri in ["/?abi=standard&discord=1", "/?abi=../bad", "/?abi=armeabi-v7a", "/?abi=arm64-v8a&abi=standard"] {
             assert_eq!(redeem(uri).await.unwrap_err().0, StatusCode::BAD_REQUEST);
         }
         let Json(result) = redeem("/?abi=arm64-v8a").await.unwrap();

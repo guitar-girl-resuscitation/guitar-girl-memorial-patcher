@@ -53,7 +53,7 @@ for (const t of ['fresh','second']) {
   assert.equal(reads,2);
 }
 assert.equal((await redeem('fresh')).status,404);
-for (const suffix of ['-armeabi-v7a','-arm64-v8a']) {
+for (const suffix of ['-armeabi-v7a','-arm64-v8a','-discord','-discord-armeabi-v7a','-discord-arm64-v8a']) {
   manifest.suffix=suffix;
   tickets.add('variant');
   const response=await redeem('variant');

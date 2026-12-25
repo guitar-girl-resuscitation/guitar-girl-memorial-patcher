@@ -16,6 +16,9 @@ use crate::{CompatibilityManifest, Limits, PatchPlan, VerifiedPackage, sha256_fi
 
 #[path = "standalone.rs"]
 mod standalone;
+#[path = "discord.rs"]
+mod discord;
+pub use discord::DiscordBundle;
 #[path = "pipeline_supplement.rs"]
 mod supplement;
 pub use supplement::NativeSupplement;
@@ -32,6 +35,7 @@ pub struct Toolchain {
 
 #[derive(Clone, Debug)]
 pub struct PatchArtifacts {
+    pub discord: Option<DiscordBundle>,
     pub additional_native: Option<NativeSupplement>,
     pub patch_root: PathBuf,
     pub bootstrap_dex: PathBuf,
@@ -231,6 +235,7 @@ impl Pipeline {
             if standalone && split.name == base_name {
                 run_checked(&self.tools.python, &[
                     "-c".into(), include_str!("standalone.py").into(), decoded_manifest.clone().into_os_string(),
+                    if self.artifacts.discord.is_some() { "discord" } else { "standard" }.into(),
                 ], self.tool_timeout())?;
             }
             validate_transformed_manifest(
@@ -480,11 +485,15 @@ impl Pipeline {
             let unsigned = unsigned_dir.join("standalone.apk");
             standalone::merge(&rebuilt, base_name, &unsigned, None)?;
             let signed = signed_dir.join("standalone.apk");
-            progress(BuildStage::Sign);
-            self.sign(&unsigned, &signed, plan, version_code, &version_name, true)?;
             let mut abis = Vec::new();
             if rebuilt.contains_key("config.arm64_v8a.apk") { abis.push("arm64-v8a"); }
             if rebuilt.contains_key("config.armeabi_v7a.apk") { abis.push("armeabi-v7a"); }
+            let unsigned = match &self.artifacts.discord {
+                Some(bundle) => bundle.inject(&unsigned, unsigned_dir.as_path(), &abis)?,
+                None => unsigned,
+            };
+            progress(BuildStage::Sign);
+            self.sign(&unsigned, &signed, plan, version_code, &version_name, true)?;
             progress(BuildStage::ValidateApk);
             standalone::check(&signed, &abis)?;
             let table = zip_member_sha256(&signed, "assets/AssetBundles/Android/table/table_db.ab")?;

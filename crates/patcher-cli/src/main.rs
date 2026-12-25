@@ -110,6 +110,9 @@ struct PatchArguments {
     /// JSON configuration for an operator-owned supplemental ARMv7 split/runtime.
     #[arg(long)]
     additional_native: Option<PathBuf>,
+    /// Private JSON with a discord object prepared by tools/prepare_discord.py.
+    #[arg(long)]
+    discord_config: Option<PathBuf>,
     /// Zero uses the compiled release; explicit values are for unnumbered local builds.
     #[arg(long, default_value_t = 0)]
     revision: u32,
@@ -195,6 +198,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 signer_fingerprint,
                 application_id,
                 additional_native,
+                discord_config,
                 revision,
             } = *arguments;
             let compatibility = load_manifest(&manifest)?;
@@ -222,6 +226,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     apksigner,
                 },
                 artifacts: PatchArtifacts {
+                    discord: discord_config.map(|path| -> Result<_, Box<dyn std::error::Error>> {
+                        if output.extension().is_none_or(|ext| ext != "apk") {
+                            return Err("Discord integration requires standalone APK output".into());
+                        }
+                        let private: serde_json::Value = serde_json::from_slice(&fs::read(path)?)?;
+                        let bundle: ggfm_patcher_core::DiscordBundle = serde_json::from_value(private["discord"].clone())?;
+                        bundle.validate()?;
+                        Ok(bundle)
+                    }).transpose()?,
                     additional_native: additional_native.map(|p| -> Result<_, Box<dyn std::error::Error>> {
                         Ok(serde_json::from_slice(&fs::read(p)?)?)
                     }).transpose()?,

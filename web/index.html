@@ -63,6 +63,10 @@ progress::-moz-progress-bar{background:var(--pink)}
 @media(prefers-reduced-motion:no-preference){.logLine.wait b{animation:pulse 1s ease-in-out alternate infinite}}
 @keyframes pulse{to{opacity:.45}}
 .row{justify-content:space-between;margin-top:18px}.row label{margin:0}.row select{min-width:43%}
+#rpcOption{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+#rpcOption label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer;min-height:44px}
+#rpc{width:20px;height:20px;accent-color:var(--pink);margin:0}
+#rpcHint,#rpcSize{font-size:14px}#rpcSize{color:var(--pink)}
 #hint{font-size:14px;min-height:24px}#hint.warn{color:#f1c084}
 button,a.button{display:inline-flex;justify-content:center;align-items:center;font-weight:bold;min-height:46px;padding:10px 18px;background:var(--pink);color:var(--bg);border:1px solid transparent;text-decoration:none}
 button:disabled{background:#302838;color:#aea1bb;cursor:default}
@@ -112,6 +116,10 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <div class="row"><label class="field" for="abi"><span class="num">02 /</span><span data-i18n="architecture"></span></label>
 <select id="abi" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select></div>
 <p id="hint" aria-live="polite"></p>
+<div id="rpcOption" hidden>
+<label for="rpc"><input id="rpc" type="checkbox" aria-describedby="rpcHint"> Discord Rich Presence <span id="rpcSize"></span></label>
+<p id="rpcHint" data-i18n="rpcHint"></p>
+</div>
 <div class="actions"><button id="upload" disabled></button></div></div>
 <div id="patchLog" hidden>
   <div class="logTitle"><span id="logTitle" data-i18n="logTitle"></span><span id="cacheHit" hidden>CACHE HIT</span></div>
@@ -640,6 +648,7 @@ const controls = {
     "navHelp": "帮助",
     "original": "原版安装包",
     "architecture": "输出架构",
+    "rpcHint": "将章节、莉莉等级、曲名或关卡显示在 Discord。安装后需在启动器设置中开启，手机须已登录 Discord。",
     "standard": "标准 · 自动选择",
     "v7": "仅 ARMv7 · 32 位",
     "v8": "仅 ARM64 · 64 位",
@@ -655,6 +664,7 @@ const controls = {
     "navHelp": "Help",
     "original": "Original package",
     "architecture": "Architecture",
+    "rpcHint": "Show your chapter, Lily’s level, song or stage on Discord. Sign in to Discord on this device and enable it in launcher settings after installing.",
     "standard": "Standard · Automatic",
     "v7": "ARMv7 only · 32-bit",
     "v8": "ARM64 only · 64-bit",
@@ -670,6 +680,7 @@ const controls = {
     "navHelp": "協助",
     "original": "原版安裝檔",
     "architecture": "輸出架構",
+    "rpcHint": "在 Discord 顯示章節、莉莉等級、曲名或關卡。安裝後須在啟動器設定開啟，手機須已登入 Discord。",
     "standard": "標準 · 自動選擇",
     "v7": "僅 ARMv7 · 32 位元",
     "v8": "僅 ARM64 · 64 位元",
@@ -685,6 +696,7 @@ const controls = {
     "navHelp": "ヘルプ",
     "original": "オリジナルのファイル",
     "architecture": "対象アーキテクチャ",
+    "rpcHint": "章、リリーのレベル、曲名やステージを Discord に表示します。端末で Discord にログインし、インストール後にランチャーの設定で有効にしてください。",
     "standard": "標準 · 自動選択",
     "v7": "ARMv7 のみ · 32 ビット",
     "v8": "ARM64 のみ · 64 ビット",
@@ -700,6 +712,7 @@ const controls = {
     "navHelp": "도움말",
     "original": "원본 설치 파일",
     "architecture": "아키텍처",
+    "rpcHint": "챕터, 릴리 레벨, 곡 또는 스테이지를 Discord에 표시합니다. 기기에서 Discord에 로그인하고 설치 후 런처 설정에서 켜세요.",
     "standard": "표준 · 자동 선택",
     "v7": "ARMv7 전용 · 32비트",
     "v8": "ARM64 전용 · 64비트",
@@ -809,6 +822,7 @@ function renderLanguage(){renderLog();document.documentElement.lang=language==='
 $('language').onchange=()=>{language=$('language').value;try{localStorage.setItem('ggfm.language',language)}catch{}renderLanguage()};
 function renderMode(){
   const mode=$('abi').value||'standard';
+  if(health?.discordAvailable) $('rpcSize').textContent='+'+(mode==='armeabi-v7a'?6:mode==='arm64-v8a'?9:15)+' MiB';
   $('hint').className=mode==='standard'?'':'warn';
   $('hint').textContent=t(mode==='armeabi-v7a'?'hint7':mode==='arm64-v8a'?'hint8':'defaultHint');
   const code=health?.androidVersion?.versionCode;
@@ -917,7 +931,7 @@ function download(result){
       message.textContent=t('interrupted')+(data.status?' HTTP '+data.status:'')+
         (data.retry>0?' '+t('retry',{seconds:data.retry}):'');
     }else message.textContent=t(result.integrityFailed?'corrupt':'done');
-    a.textContent=t(result.integrityFailed?'retryApk':'download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'');
+    a.textContent=t(result.integrityFailed?'retryApk':'download')+(result.abi&&result.abi!=='standard'?' · '+result.abi:'')+(result.discord?' · Discord':'');
     status.className=result.integrityFailed?'complete error':'complete';
   }
   result.refresh=renderDownload;
@@ -934,7 +948,8 @@ function download(result){
 }
 async function prepareDownload(result) {
   const mode = $('abi').value || 'standard';
-  const query = mode === 'standard' ? '' : '?abi=' + encodeURIComponent(mode);
+  const rpc = !!health?.discordAvailable && $('rpc').checked;
+  const query = mode === 'standard' && !rpc ? '' : '?abi=' + encodeURIComponent(mode) + (rpc?'&discord=1':'');
   if (result.transferSupported) {
     result = await json('/api/v1/download/' + encodeURIComponent(result.downloadToken) + query, {
       method:'POST', cache:'no-store', redirect:'error'
@@ -942,6 +957,7 @@ async function prepareDownload(result) {
   }
   // A draining older worker may not understand ABI selection.
   if (mode !== 'standard' && result.abi !== mode) throw Error(t('retryMode'));
+  if (!!result.discord !== !!rpc) throw Error(t('retryMode'));
   download(result);
 }
 function b64(bytes){let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
@@ -1003,6 +1019,7 @@ $('upload').onclick=async()=>{
   busy=true;
   source.disabled=true;
   $('abi').disabled=true;
+  if(health.discordAvailable)$('rpc').disabled=true;
   enable(false);
   logSteps=[{key:'logHash',state:'ok',ms:hashMs}];
   startStep(health.prebuiltEnabled?'proof':'build');
@@ -1022,6 +1039,7 @@ $('upload').onclick=async()=>{
     busy=false;
     source.disabled=false;
     $('abi').disabled=false;
+  if(health.discordAvailable)$('rpc').disabled=false;
     progress.value=1;
     enable(true);
     renderLanguage();
@@ -1030,6 +1048,11 @@ $('upload').onclick=async()=>{
 };
 const ready=json('/healthz').then(h=>{
   health=h;
+  if(h.discordAvailable){
+    $('rpcOption').hidden=false;
+    $('rpc').checked=location.search==='?discord=1';
+    $('rpc').onchange=$('abi').onchange;
+  }
   for(const option of $('abi').options||[]){
     if(option.value!=='standard')option.disabled=!h.androidAbis?.includes(option.value);
   }

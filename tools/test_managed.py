@@ -121,6 +121,31 @@ class RetentionTests(unittest.TestCase):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_private_presence_overlay_is_optional_and_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "patcher.json"
+            base = {"applicationId": "preserved"}
+            self.assertIs(m.load_discord_overlay(config, base), base)
+            bundle = root / "sdk"
+            bundle.mkdir()
+            names = ["classes.dex", "notices.txt"]
+            for abi in ("armeabi-v7a", "arm64-v8a"):
+                (bundle / abi).mkdir()
+                names.extend([abi + "/libggfm_discord.so", abi + "/libdiscord_partner_sdk.so"])
+            for name in names:
+                (bundle / name).write_bytes(name.encode())
+            item = {"directory": "sdk", "applicationId": "1111111111111111111",
+                    "sha256": {name: m.digest(bundle / name) for name in names}}
+            (root / "discord.json").write_text(json.dumps({"discord": item}))
+            loaded = m.load_discord_overlay(config, base)
+            self.assertEqual(loaded["applicationId"], "preserved")
+            self.assertEqual(Path(loaded["discord"]["directory"]), bundle.resolve())
+            self.assertNotIn("discord", base)
+            (bundle / "classes.dex").write_bytes(b"wrong")
+            with self.assertRaises(ValueError):
+                m.load_discord_overlay(config, base)
+
     def test_additive_native_overlay_preserves_operator_config_and_rejects_unknown_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

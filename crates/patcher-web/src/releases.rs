@@ -38,11 +38,12 @@ impl AppState {
 
     pub(super) fn complete_set(&self, path: &Path) -> bool {
         let ready = |p: &Path| p.is_file() && p.with_extension("sha256").is_file();
-        ready(path)
+        let complete = |path: &Path| ready(path)
             && (self.config.artifacts.additional_native.is_none()
                 || ["armeabi-v7a", "arm64-v8a"]
                     .iter()
-                    .all(|abi| ready(&variant_path(path, abi))))
+                    .all(|abi| ready(&variant_path(path, abi))));
+        complete(path) && (self.config.discord.is_none() || complete(&discord_path(path)))
     }
 }
 
@@ -219,7 +220,11 @@ fn retire(root: &Path) -> io::Result<()> {
                 continue;
             }
             let base = root.join(format!("{key}.apk"));
+            let rpc = discord_path(&base);
             for apk in [
+                variant_path(&rpc, "arm64-v8a"),
+                variant_path(&rpc, "armeabi-v7a"),
+                rpc,
                 variant_path(&base, "arm64-v8a"),
                 variant_path(&base, "armeabi-v7a"),
                 base,

@@ -187,6 +187,43 @@ Docker 默认使用独立入口自动检查 Patcher 与 Patch 的 GitHub 发布�
 请使用独立缓存目录，给构建和宽限期留足磁盘空间。
 游戏内更新提示只返回产出此包的站点，不自动安装，也不会上传玩家存档。
 
+## Optional Discord Rich Presence
+
+The default APK includes no Discord SDK. An operator with access to the
+Discord Social SDK can prepare a private bundle once on a development machine.
+Use version 1.11.25943, Python 3.11, a JDK, Android platform 35, build tools
+35.0.0 and NDK 27.3.13750724. Keep the input, output and configuration outside
+the checkout and outside the web root. Review the [Discord SDK terms](https://support-dev.discord.com/hc/en-us/articles/30225844245271-Discord-Social-SDK-Terms)
+before enabling this integration.
+
+```sh
+python3.11 tools/prepare_discord.py "$SDK_ARCHIVE" /srv/ggfm/private/discord-sdk \
+  --android-sdk "$ANDROID_HOME" > /srv/ggfm/private/discord.json
+```
+
+For managed deployments, place `discord.json` next to `patcher.json`. Set
+`discord.applicationId` to your public **decimal string** and optionally
+`discord.largeImage` to an uploaded asset key. Set `discord.directory` to
+`discord-sdk` when copying the directory between machines. Never enter a bot
+token or client secret. Keep the generated hashes. Upgrade the supervisor and
+restart it once. It includes the private settings when staging the next
+generation and verifies the files before enabling the option. Remove the
+descriptor and restart to disable the option for future builds. Keep old
+SDK directories until workers using them have drained.
+
+Standalone workers accept the same top-level `discord` object in the worker
+config with an absolute directory. Allocate a new deployment revision when
+changing APK inputs. For a local standalone APK use `patch --discord-config
+/srv/ggfm/private/discord.json` with an absolute directory and the usual
+arguments. Use a matching Patch release with presence support.
+
+Budget for two signed APK sets per retained revision. Standard and Discord
+builds use the same signing identity and Android version. The optional build
+includes the SDK, the application ID, its asset key and license notices. It
+does not add microphone permissions or a voice service. Sharing is off by
+default. Players can enable it in launcher settings to share the current
+chapter, Lily level, track or stage and elapsed time with Discord on the device.
+
 ## Quotas
 
 - archive entries: 64

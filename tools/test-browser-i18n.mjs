@@ -13,21 +13,33 @@ assert.match(html,/const ok=digest===health\.sourceSha256\.toUpperCase\(\)/);
 assert.match(html,/if\(busy\|\|!file\|\|!health\|\|digest!==health\.sourceSha256\.toUpperCase\(\)\)return/);
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children}}}
-async function page(browserLanguage, stored, blocked=false, prebuilt=true){
+async function page(browserLanguage, stored, blocked=false, prebuilt=true, discord=false, search=""){
  const nodes=new Map();
- for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
+ for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','rpcOption','rpc','rpcSize','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
  const storage={value:stored,getItem(){if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');this.value=v}};
- const context=vm.createContext({document,performance,navigator:{language:browserLanguage},localStorage:storage,
-  fetch:async()=>({ok:true,json:async()=>({prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
+ const context=vm.createContext({document,performance,location:{search},navigator:{language:browserLanguage},localStorage:storage,
+  fetch:async()=>({ok:true,json:async()=>({discordAvailable:discord,prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
  vm.runInContext(script,context);
  await vm.runInContext('ready',context);
  assert.equal(vm.runInContext('Object.values(messages).every(dict=>Object.keys(dict).sort().join()===Object.keys(messages.en).sort().join() && Object.keys(dict).every(key=>(dict[key].match(/{\\w+}/g)||[]).sort().join()===(messages.en[key].match(/{\\w+}/g)||[]).sort().join()))',context),true);
  return {context,nodes,document,storage,labels};
 }
 const en=await page('en-US',null);
+const rpcPage=await page('en-US',null,false,true,true);
+assert.equal(rpcPage.nodes.get('rpcOption').hidden,false);
+assert.equal(rpcPage.nodes.get('rpc').checked,false);
+assert.equal((await page('zh-CN',null,false,true,true,'?discord=1')).nodes.get('rpc').checked,true);
+assert.equal(vm.runInContext("!!health.discordAvailable",en.context),false);
+rpcPage.nodes.get('rpc').checked=true;
+rpcPage.nodes.get('abi').value='arm64-v8a';
+rpcPage.context.fetch=async url=>{
+ assert.equal(url,'/api/v1/download/start?abi=arm64-v8a&discord=1');
+ return {ok:true,json:async()=>({abi:'arm64-v8a',discord:false})};
+};
+await assert.rejects(vm.runInContext('prepareDownload({downloadToken:"start",transferSupported:true})',rpcPage.context),/build changed/);
 assert.equal(en.document.documentElement.lang,'en');
 assert.equal(en.nodes.get('upload').textContent,'Build memorial edition');
 assert.equal(en.nodes.get('versions').children.length,3);
