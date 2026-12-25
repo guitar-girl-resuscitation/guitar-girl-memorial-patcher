@@ -203,7 +203,13 @@ python3.11 tools/prepare_discord.py "$SDK_ARCHIVE" /srv/ggfm/private/discord-sdk
 
 For managed deployments, place `discord.json` next to `patcher.json`. Set
 `discord.applicationId` to your public **decimal string** and optionally
-`discord.largeImage` to an uploaded asset key. Set `discord.directory` to
+`discord.largeImage` to an uploaded asset key or `cdn_<asset-id>`. For Android,
+prefer the latter with the numeric ID of an asset uploaded to the same app.
+The v2 bridge builds the Discord CDN URL locally and sets the game name explicitly.
+Existing key-based configurations still work. To upgrade from v1, prepare a
+new private directory with the updated bridge, then switch the descriptor
+to the new files and hashes. A worker update alone keeps the existing bridge.
+Set `discord.directory` to
 `discord-sdk` when copying the directory between machines. Never enter a bot
 token or client secret. Keep the generated hashes. Upgrade the supervisor and
 restart it once. It includes the private settings when staging the next
