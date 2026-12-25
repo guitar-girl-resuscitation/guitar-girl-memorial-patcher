@@ -1,6 +1,6 @@
 # Guitar Girl Memorial Patcher
 
-**Discord Rich Presence** 仅在[已配置的站点](docs/DEPLOYMENT.md#optional-discord-rich-presence)提供。制作 APK 时先勾选，安装后再到启动器设置中开启，即可向本机已登录的 Discord 分享章节、莉莉等级、曲名或关卡和游玩时长。两处默认关闭，普通版不含 Discord SDK，仍可离线游玩。
+**Discord Rich Presence** 仅在[已配置的站点](docs/DEPLOYMENT.md#optional-discord-rich-presence)提供。勾选后生成的 RPC 版默认向本机已登录的 Discord 分享章节、莉莉等级、曲名或关卡和游玩时长。可随时在启动器设置中关闭，更新会保留你的选择。普通版不含 Discord SDK，仍可离线游玩。
 
 架构支持与原包限制见：[Android 架构选择](docs/ANDROID_ABI.md)。
 

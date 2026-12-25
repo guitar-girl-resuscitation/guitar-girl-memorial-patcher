@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Discord Rich Presence** is optional on [configured sites](docs/DEPLOYMENT.md#optional-discord-rich-presence). Select it when building the APK, then turn it on in launcher settings to share your chapter, Lily’s level, music or stage and elapsed time with Discord. Both choices default to off. The standard APK works offline without the Discord SDK.
+**Discord Rich Presence** is optional on [configured sites](docs/DEPLOYMENT.md#optional-discord-rich-presence). Selecting it builds an APK that shares your chapter, Lily’s level, song or stage and play time with the signed-in Discord app by default. Turn it off in launcher settings at any time. Updates keep your choice. The standard APK works offline without the Discord SDK.
 
 Architecture support and source-package limitations: [Android ABI selection](docs/ANDROID_ABI.md).
 

@@ -220,8 +220,9 @@ arguments. Use a matching Patch release with presence support.
 Budget for two signed APK sets per retained revision. Standard and Discord
 builds use the same signing identity and Android version. The optional build
 includes the SDK, the application ID, its asset key and license notices. It
-does not add microphone permissions or a voice service. Sharing is off by
-default. Players can enable it in launcher settings to share the current
+does not add microphone permissions or a voice service. The website defaults
+to the standard APK. The RPC edition defaults to sharing and preserves explicit
+launcher preferences across updates. Players can turn off sharing of their
 chapter, Lily level, track or stage and elapsed time with Discord on the device.
 
 ## Quotas
