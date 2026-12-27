@@ -49,7 +49,7 @@ assert.equal(en.nodes.get('versions').children[0].children[1].textContent,'97d8c
 assert.equal(en.nodes.get('versions').children[0].children[2].textContent,'2026-09-06 09:26:51 UTC');
 assert.match(en.nodes.get('status').textContent,/original Guitar Girl 8\.0\.0 XAPK/);
 assert.ok(html.indexOf('data-i18n="platform"') < html.indexOf('id="source"'));
-assert.ok(vm.runInContext('Object.values(messages).every(m=>m.platform.includes("Android 7.0"))',en.context));
+assert.ok(vm.runInContext('Object.values(messages).every(m=>m.platform.includes("Android 7.0+") && m.platform.includes("OpenGL ES 3.0+"))',en.context));
 en.nodes.get('abi').value='armeabi-v7a';
 en.nodes.get('abi').onchange();
 assert.match(en.nodes.get('mode').textContent,/ARMv7/);

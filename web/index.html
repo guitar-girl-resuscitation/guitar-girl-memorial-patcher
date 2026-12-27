@@ -28,8 +28,8 @@ h1 span{color:var(--pink);display:block;font-size:.84em;margin-top:4px}h2{font-s
 p,li,footer{color:var(--muted);font-size:15px}p{margin:.55em 0}strong,li h3{color:var(--ink)}
 .tag,.field,.num,summary,code,small{font-family:var(--mono)}
 .tag,.num{font-size:13px;color:var(--violet);letter-spacing:.04em}.tag{margin-right:9px}
-.intro{margin:12px 0 22px;max-width:62ch}
-.field{display:block;font-weight:bold;margin:18px 0 9px}.num{color:var(--pink)}
+.intro{margin:12px 0 6px;max-width:62ch}
+.num{color:var(--pink)}
 .drop{display:flex;align-items:center;gap:16px;position:relative;cursor:pointer;padding:16px;background:var(--bg);border:1px dashed #9978aa;overflow-wrap:anywhere}
 .drop:hover,.drop.over{border-color:var(--pink);background:#261e30}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
@@ -62,9 +62,8 @@ progress::-moz-progress-bar{background:var(--pink)}
 @media(pointer:coarse){.buildDetails summary{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){.logLine.wait b{animation:pulse 1s ease-in-out alternate infinite}}
 @keyframes pulse{to{opacity:.45}}
-.field{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
-.num{margin:0}
-.platform{margin-left:auto;color:var(--green);font: bold 13px/1.6 var(--mono)}
+.field{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:bold;margin:18px 0 9px}
+.platform{color:var(--green);font: bold 13px/1.6 var(--mono);text-wrap:balance}
 .options{padding:0;border:0;border-top:1px solid var(--line);margin-top:14px}
 .options summary{padding:10px 0;line-height:24px;font-size:14px}
 .options summary{display:flex;align-items:center;gap:8px}.options summary:before{content:"+"}.options[open] summary:before{content:"−"}.options summary::-webkit-details-marker{display:none}#mode{margin-left:auto;color:var(--ink);font-weight:normal}
@@ -114,7 +113,7 @@ section,details,.inner{padding:18px}.tool{padding:0}#status,#patchLog{padding:12
 .twocol{grid-template-columns:1fr;gap:10px}.links a,summary{min-height:44px}.guide a{padding:8px 0}.transparency details{padding-bottom:0}.transparency summary{padding:12px 0}
 select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 }
-@media(max-width:500px){header,main,footer{width:calc(100% - 24px)}.transparency{padding:0 18px 14px}.platform{width:100%;padding-left:3.2em}.options summary{font-size:13px}#mode{max-width:60%;text-align:right}.bar{flex-wrap:wrap}.brand{font-size:17px}.drop{padding:12px;gap:10px}.links a{width:100%;text-align:center}nav{gap:10px;font-size:13px}nav a{min-height:44px}.dots{letter-spacing:1px}}
+@media(max-width:500px){header,main,footer{width:calc(100% - 24px)}.transparency{padding:0 18px 14px}.options summary{font-size:13px}#mode{max-width:60%;text-align:right}.bar{flex-wrap:wrap}.brand{font-size:17px}.drop{padding:12px;gap:10px}.links a{width:100%;text-align:center}nav{gap:10px;font-size:13px}nav a{min-height:44px}.dots{letter-spacing:1px}}
 </style></head><body>
 <header><a class="brand" href="#patcher"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 10v6m5-11v16m5-19v22m5-17v12m5-9v6"/></svg>Guitar Girl</a>
 <nav><a href="#patcher" data-i18n="navBuild"></a><a href="#guide" data-i18n="navGuide"></a><a href="#support" data-i18n="navHelp"></a><a class="repo" href="https://ggm-patcher.xuetao.host/github">GitHub ↗</a></nav><select id="language" aria-label="Language / 语言"><option value="zh">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></header>
@@ -124,7 +123,8 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <div class="inner">
 <h1>Guitar Girl <span>Fan Memorial Build</span></h1>
 <p class="intro" data-i18n="intro"></p>
-<div class="field"><span class="num">01 /</span><span data-i18n="original"></span><span class="platform" data-i18n="platform">Android 7.0+</span></div>
+<p class="platform" data-i18n="platform">Android 7.0+ / OpenGL ES 3.0+</p>
+<div class="field"><span class="num">01 /</span><span data-i18n="original"></span></div>
 <label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file"></label>
 <progress id="progress" max="1" value="0"></progress>
 <div class="field"><span class="num">02 /</span><span data-i18n="options"></span></div>
@@ -215,7 +215,7 @@ const messages={
     "uploading": "正在上传并制作纪念版，请稍候……",
     "verifyButton": "制作纪念版",
     "uploadButton": "制作纪念版",
-    "platform": "需要 Android 7.0 或更高版本",
+    "platform": "设备要求 · Android 7.0+ / OpenGL ES 3.0+",
     "options": "可选设置",
     "brief": "联网时默认检查更新并发送匿名启动和更新统计，可在启动器中关闭。",
     "supported": "请选择 Guitar Girl {version} 原版 XAPK",
@@ -313,7 +313,7 @@ const messages={
     "uploading": "Uploading and building your memorial edition…",
     "verifyButton": "Build memorial edition",
     "uploadButton": "Build memorial edition",
-    "platform": "Requires Android 7.0+",
+    "platform": "Requires Android 7.0+ / OpenGL ES 3.0+",
     "options": "Optional settings",
     "brief": "When online, the launcher checks for updates and sends anonymous launch and update counts by default. You can turn off reporting in settings.",
     "supported": "Choose the original Guitar Girl {version} XAPK",
@@ -414,7 +414,7 @@ Object.assign(messages, {
     "badRange": "檔案驗證範圍無效",
     "uploading": "正在上傳並製作紀念版，請稍候……",
     "verifyButton": "製作紀念版",
-    "platform": "需要 Android 7.0 以上版本",
+    "platform": "裝置需求 · Android 7.0+ / OpenGL ES 3.0+",
     "options": "選用設定",
     "brief": "連線時預設會檢查更新並傳送匿名啟動與更新統計，可在啟動器中關閉統計。",
     "supported": "請選擇 Guitar Girl {version} 原版 XAPK",
@@ -515,7 +515,7 @@ Object.assign(messages, {
     "badRange": "ファイルの確認範囲が無効です",
     "uploading": "アップロードして記念版を作成しています…",
     "verifyButton": "記念版を作成",
-    "platform": "Android 7.0 以上が必要です",
+    "platform": "動作環境 · Android 7.0+ / OpenGL ES 3.0+",
     "options": "オプション",
     "brief": "オンライン時は更新を確認し、起動と更新の匿名統計を送信します。統計の送信はランチャーでオフにできます。",
     "supported": "Guitar Girl {version} のオリジナル XAPK を選択してください",
@@ -616,7 +616,7 @@ Object.assign(messages, {
     "badRange": "파일 확인 범위가 올바르지 않아요",
     "uploading": "파일을 업로드하고 기념판을 만드는 중…",
     "verifyButton": "기념판 만들기",
-    "platform": "Android 7.0 이상 필요",
+    "platform": "필수 사양 · Android 7.0+ / OpenGL ES 3.0+",
     "options": "선택 설정",
     "brief": "온라인 상태에서는 기본적으로 업데이트를 확인하고 익명 실행 및 업데이트 통계를 전송합니다. 런처에서 통계 전송을 끌 수 있습니다.",
     "supported": "Guitar Girl {version} 원본 XAPK를 선택하세요",
