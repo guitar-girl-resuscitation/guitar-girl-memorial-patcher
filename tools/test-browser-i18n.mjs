@@ -17,10 +17,12 @@ async function page(browserLanguage, stored, blocked=false, prebuilt=true, disco
  const nodes=new Map();
  for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','mode','rpcOption','rpc','rpcSize','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
+ nodes.set('rpcReminder',{...element(),hidden:true});
+ nodes.get('rpcOption').hidden=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
  const storage={value:stored,getItem(){if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');this.value=v}};
- const context=vm.createContext({document,performance,location:{search},navigator:{language:browserLanguage},localStorage:storage,
+ const context=vm.createContext({document,performance,URLSearchParams,location:{search},navigator:{language:browserLanguage},localStorage:storage,
   fetch:async()=>({ok:true,json:async()=>({discordAvailable:discord,prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
  vm.runInContext(script,context);
  await vm.runInContext('ready',context);
@@ -31,9 +33,47 @@ const en=await page('en-US',null);
 const rpcPage=await page('en-US',null,false,true,true);
 assert.equal(rpcPage.nodes.get('rpcOption').hidden,false);
 assert.equal(rpcPage.nodes.get('rpc').checked,false);
-assert.equal((await page('zh-CN',null,false,true,true,'?discord=1')).nodes.get('rpc').checked,true);
+assert.equal(rpcPage.nodes.get('rpcReminder').hidden,true);
+assert.match(html,/<input id="rpc"[^>]+autocomplete="off"/);
+assert.ok(vm.runInContext('Object.values(messages).every(m=>m.rpcHint.includes("13") && m.rpcHint.includes("Discord") && m.networkOptions.includes("IP"))',rpcPage.context));
+assert.ok(html.indexOf('id="serviceTerms"') < html.indexOf('id="upload"'));
+assert.match(html,/id="serviceTerms"[\s\S]*?\/TERMS\.md"[\s\S]*?\/PRIVACY\.md"/);
+const unavailable=await page('en',null,false,true,false,'?discord=1');
+assert.equal(unavailable.nodes.get('rpcOption').hidden,true);
+for(const cached of [true,false]){
+ const {context,nodes}=await page('zh-CN',null,false,cached,true,'?discord=1');
+ const rpc=nodes.get('rpc');
+ assert.equal(rpc.checked,false);
+ assert.equal(nodes.get('rpcReminder').hidden,false);
+ assert.match(rpc['aria-describedby'],/rpcReminder/);
+ async function checkVariant(wantRpc){
+  let requested;
+  context.fetch=async url=>{
+   requested=url;
+   return {ok:true,json:async()=>({discord:wantRpc,downloadToken:'transfer'})};
+  };
+  await vm.runInContext('prepareDownload({downloadToken:"test",transferSupported:true})',context);
+  assert.equal(requested,'/api/v1/download/test'+(wantRpc?'?abi=standard&discord=1':''));
+ }
+ await checkVariant(false);
+ rpc.checked=true; // A restored form value is not a user action.
+ await checkVariant(false);
+ rpc.onchange({isTrusted:false});
+ assert.equal(rpc.checked,false);
+ rpc.checked=true;
+ rpc.onchange({isTrusted:true});
+ assert.equal(vm.runInContext('completed',context),null);
+ nodes.get('language').value='ja';
+ nodes.get('language').onchange();
+ await checkVariant(true);
+ rpc.checked=false;
+ rpc.onchange({isTrusted:true});
+ assert.equal(vm.runInContext('completed',context),null);
+ await checkVariant(false);
+}
 assert.equal(vm.runInContext("!!health.discordAvailable",en.context),false);
 rpcPage.nodes.get('rpc').checked=true;
+rpcPage.nodes.get('rpc').onchange({isTrusted:true});
 rpcPage.nodes.get('abi').value='arm64-v8a';
 rpcPage.context.fetch=async url=>{
  assert.equal(url,'/api/v1/download/start?abi=arm64-v8a&discord=1');

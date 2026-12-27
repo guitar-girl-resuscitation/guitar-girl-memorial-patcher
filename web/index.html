@@ -74,15 +74,16 @@ progress::-moz-progress-bar{background:var(--pink)}
 .guide p{font-size:14px}
 .guide .tag{color:var(--green)}
 #rpcOption{border-top:1px solid var(--line);padding-top:4px}
-#rpcHint{margin:0 0 0 28px}#rpcSize{margin-left:auto}
+#rpcHint,#rpcReminder{margin:0 0 0 28px;font-size:14px}
+#rpcReminder{color:var(--pink);margin-bottom:4px}
 #rpcOption label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer;min-height:44px}
 #rpc{width:20px;height:20px;accent-color:var(--pink);margin:0}
-#rpcHint,#rpcSize{font-size:14px}#rpcSize{color:var(--pink)}
+#rpcSize{margin-left:auto;font-size:14px;color:var(--pink)}
 #hint{font-size:14px;min-height:24px}#hint.warn{color:#f1c084}
 button,a.button{display:inline-flex;justify-content:center;align-items:center;font-weight:bold;min-height:46px;padding:10px 18px;background:var(--pink);color:var(--bg);border:1px solid transparent;text-decoration:none}
 button:disabled{background:#302838;color:#aea1bb;cursor:default}
 button:enabled:hover,a.button:hover{background:var(--green)}
-.actions{margin-top:20px}.actions button{width:100%}
+.actions{margin-top:6px}.actions button{width:100%}
 #status{padding:13px 24px;background:var(--bar);color:var(--green);font:14px/1.6 var(--mono);overflow-wrap:anywhere}
 #status:before{content:'> ';color:var(--pink)}#status.error{color:#ffadad}
 #status.complete{display:flex;flex-direction:column;gap:14px}#status.complete:before{display:none}#status.complete p{color:var(--green);margin:0}#status.complete.error p{color:inherit}
@@ -134,10 +135,15 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <p id="hint" aria-live="polite"></p>
 </details>
 <div id="rpcOption" hidden>
-<label for="rpc"><input id="rpc" type="checkbox" aria-describedby="rpcHint"> Discord Rich Presence <span id="rpcSize"></span></label>
+<label for="rpc"><input id="rpc" type="checkbox" autocomplete="off" aria-describedby="rpcHint"> Discord Rich Presence <span id="rpcSize"></span></label>
+<p id="rpcReminder" data-i18n="rpcReminder" hidden></p>
 <p id="rpcHint" data-i18n="rpcHint"></p>
 </div>
-<div class="actions"><button id="upload" disabled></button></div></div>
+<div class="legal" id="serviceTerms">
+<a href="https://github.com/guitar-girl-resuscitation/.github/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer" hreflang="en" data-i18n="legalTerms">Terms of Service</a>
+<a href="https://github.com/guitar-girl-resuscitation/.github/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" hreflang="en" data-i18n="legalPrivacy">Privacy Policy</a>
+</div>
+<div class="actions"><button id="upload" aria-describedby="serviceTerms" disabled></button></div></div>
 <div id="patchLog" hidden>
   <div class="logTitle"><span id="logTitle" data-i18n="logTitle"></span><span id="cacheHit" hidden>CACHE HIT</span></div>
   <div id="logLines" role="log" aria-labelledby="logTitle"></div>
@@ -165,18 +171,16 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <li><h3 data-i18n="step1">准备原版 XAPK</h3><p data-i18n="get">需要 Android 最终版 Guitar Girl 8.0.0 的完整、未修改 XAPK。先找找自己的下载备份；也可以在 APKPure 等应用目录核对游戏名和版本。请使用你有权使用的副本。</p></li>
 <li><h3><a href="#patcher" data-i18n="step2">制作并下载</a></h3><p data-i18n="make">在本页选择原包。版本符合要求后，点「制作纪念版」，再点出现的下载按钮，把纪念版 APK 保存到手机。</p></li>
 <li><h3 data-i18n="step3">安装，回去听歌</h3><p data-i18n="install">打开下载好的纪念版 APK，按 Android 提示安装。打开 Guitar Girl Fan Memorial Build，点「启动纪念版」，戴上耳机，欢迎回来！</p></li></ol><p data-i18n="upgrade"></p></section>
-<section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
+<section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们手机型号、纪念版版本和出错的步骤。需要附图或日志时，只截取相关部分，先遮住个人信息。请勿发送完整日志、存档或安装包。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
 </aside>
 <section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section> <section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
 </main>
 <footer><p data-i18n="footer">本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。</p>
-<div class="legal">
-<a href="https://github.com/guitar-girl-resuscitation/.github/blob/main/TERMS.md" hreflang="en" data-i18n="legalTerms">Terms of Service</a>
-<a href="https://github.com/guitar-girl-resuscitation/.github/blob/main/PRIVACY.md" hreflang="en" data-i18n="legalPrivacy">Privacy Policy</a>
-</div></footer>
+</footer>
 <script>
 const $=id=>document.getElementById(id), source=$('source'), status=$('status'), progress=$('progress');
 let file=null, digest='', health=null, selection=0, busy=false;
+let rpcOptedIn=false;
 const messages={
   "zh": {
     "intro": "这是玩家为《吉他少女》做的离线纪念版。补丁会把服务端一起装进游戏，往后即使没有网络，莉莉也能继续弹给你听。",
@@ -201,7 +205,7 @@ const messages={
     "whyCount": "其实也有一点小小的私心。我想知道，每天还有多少人回来听莉莉弹吉他。偶尔看到一个比想象中大得多的数字，就会特别开心，觉得花这么多时间把她带回来，真值。谢谢你也回来了！",
     "legalTerms": "服务条款（英文）",
     "legalPrivacy": "隐私政策（英文）",
-    "networkOptions": "你可以在启动器的「设置」页分别关闭更新检查和匿名统计。CDN 和代理可能会保留包含 IP 地址的常规访问日志。",
+    "networkOptions": "更新检查和匿名统计可在启动器设置中分别关闭。本站、CDN 和代理的常规访问日志可能包含 IP 地址，这些日志与统计分开保存。",
     "pendingHash": "选择架构并完成制作后，这里会显示对应 APK 的校验值。",
     "receiving": "下载中",
     "verified": "安装包校验通过，请在浏览器中确认保存。",
@@ -269,7 +273,7 @@ const messages={
     "noshare": "请勿分发原版 XAPK 或纪念版 APK。",
     "why": "转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。",
     "support": "遇到问题了？",
-    "help": "告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。",
+    "help": "告诉我们手机型号、纪念版版本和出错的步骤。需要附图或日志时，只截取相关部分，先遮住个人信息。请勿发送完整日志、存档或安装包。",
     "issue": "在 GitHub 提交反馈 ↗",
     "discord": "去 Discord 聊聊 ↗",
     "footer": "本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。",
@@ -299,7 +303,7 @@ const messages={
     "whyCount": "I’ll admit I’m curious how many people still come back each day to hear Lily play. Every so often the number takes me by surprise. It makes my day and reminds me why I spent all those hours bringing her back. I’m glad you’re here, too!",
     "legalTerms": "Terms of Service",
     "legalPrivacy": "Privacy Policy",
-    "networkOptions": "You can turn off update checks and anonymous statistics separately in launcher settings. CDNs and proxies may keep routine access logs that include IP addresses.",
+    "networkOptions": "Turn off update checks and anonymous counts separately in launcher settings. Routine access logs on this site, CDNs and proxies may include IP addresses. These logs are separate from the counts.",
     "pendingHash": "Your APK checksum will appear here once your selected build is ready.",
     "receiving": "Downloading",
     "verified": "APK verified. Check your browser for the saved file.",
@@ -367,7 +371,7 @@ const messages={
     "noshare": "Please don’t distribute the original XAPK or Memorial APK.",
     "why": "Reposting the files or uploading them to a shared drive could bring copyright complaints to the volunteers and put the project at risk of removal. Thanks for helping us keep it going.",
     "support": "Something went wrong?",
-    "help": "Tell us your phone model, memorial build version, and the step where things went wrong. A screenshot or diagnostic log helps, too.",
+    "help": "Tell us your phone model, build version and what went wrong. If needed, share a cropped screenshot or a few relevant log lines with personal details removed. Keep full logs, saves and installers private.",
     "issue": "Report an issue on GitHub ↗",
     "discord": "Talk to us on Discord ↗",
     "footer": "Independently maintained by fans and unaffiliated with NEOWIZ. The game and original assets belong to their respective rights holders.",
@@ -401,7 +405,7 @@ Object.assign(messages, {
     "whyCount": "其實也有一點小小的私心。我想知道，每天還有多少人回來聽莉莉彈吉他。偶爾看到一個比想像中大得多的數字，就會特別開心，覺得花這麼多時間把她帶回來，真值得。謝謝你也回來了！",
     "legalTerms": "服務條款（英文）",
     "legalPrivacy": "隱私權政策（英文）",
-    "networkOptions": "你可以在啟動器的「設定」頁分別關閉更新檢查和匿名統計。CDN 和代理伺服器可能會保留包含 IP 位址的一般存取紀錄。",
+    "networkOptions": "更新檢查和匿名統計可在啟動器設定中分別關閉。本站、CDN 和代理伺服器的一般存取紀錄可能包含 IP 位址，與統計資料分開保存。",
     "pendingHash": "製作完成後，這裡會顯示所選 APK 的校驗值。",
     "receiving": "下載中",
     "verified": "安裝包驗證通過，請在瀏覽器中確認儲存。",
@@ -467,7 +471,7 @@ Object.assign(messages, {
     "noshare": "請勿散布原版 XAPK 或紀念版 APK。",
     "why": "轉傳安裝檔或上傳到共享雲端硬碟，可能讓維護者收到著作權申訴，甚至導致專案下架。謝謝你一起照顧這個小小的專案。",
     "support": "遇到問題了嗎？",
-    "help": "請告訴我們你的手機型號、紀念版版本，以及在哪個步驟遇到問題。螢幕截圖或診斷紀錄也很有幫助。",
+    "help": "請告訴我們手機型號、紀念版版本和出錯的步驟。如需附圖或紀錄，請只擷取相關部分，先遮住個人資訊。請勿傳送完整紀錄、存檔或安裝檔。",
     "issue": "到 GitHub 回報問題 ↗",
     "discord": "來 Discord 聊聊 ↗",
     "footer": "本專案由玩家獨立維護，與 NEOWIZ 無關。遊戲與原作素材的權利歸各權利人所有。",
@@ -502,7 +506,7 @@ Object.assign(messages, {
     "whyCount": "実は、毎日どれくらいの人がリリーのギターを聴きに戻ってきてくれるのか、ちょっと気になっています。ときどき予想をはるかに超える数字を見て、時間をかけてリリーを連れ戻してよかったな、とうれしくなります。あなたも、おかえりなさい！",
     "legalTerms": "利用規約（英語）",
     "legalPrivacy": "プライバシーポリシー（英語）",
-    "networkOptions": "更新確認と匿名統計はランチャーの「設定」で個別にオフにできます。CDN やプロキシには IP アドレスを含む通常のアクセスログが残る場合があります。",
+    "networkOptions": "更新確認と匿名統計はランチャーの設定で個別にオフにできます。当サイト、CDN、プロキシのアクセスログには IP アドレスが含まれる場合があります。ログは統計と別に保存されます。",
     "pendingHash": "作成後に選択した APK のチェックサムが表示されます。",
     "receiving": "ダウンロード中",
     "verified": "APK の検証が完了しました。ブラウザで保存を確認してください。",
@@ -568,7 +572,7 @@ Object.assign(messages, {
     "noshare": "元の XAPK もパッチ適用後の APK も再配布しないでください。",
     "why": "ファイルの転載や共有ドライブへのアップロードがきっかけで、運営している有志に著作権の申し立てが届き、公開を続けられなくなることがあります。この場所を一緒に大切にしてくれて、ありがとう。",
     "support": "困ったときは",
-    "help": "スマホの機種、記念版のバージョン、どの手順で困ったかを教えてください。スクリーンショットや診断ログも手がかりになります。",
+    "help": "端末の機種、記念版のバージョン、問題が起きた手順を教えてください。画像やログが必要な場合は、個人情報を隠して該当箇所だけをお送りください。ログ全文、セーブデータ、インストールファイルの送信はお控えください。",
     "issue": "GitHub で問題を報告 ↗",
     "discord": "Discord で相談 ↗",
     "footer": "ファンが独立して運営する、NEOWIZ 非公式のプロジェクトです。ゲームおよび原作素材の権利は各権利者に帰属します。",
@@ -603,7 +607,7 @@ Object.assign(messages, {
     "whyCount": "사실 매일 몇 분이나 릴리의 기타 소리를 들으러 돌아오시는지 조금 궁금했어요. 가끔 생각보다 훨씬 큰 숫자를 보면, 시간을 들여 릴리를 다시 데려오길 참 잘했다 싶어 기분이 좋아져요. 다시 찾아와 주셔서 고마워요!",
     "legalTerms": "이용약관 (영문)",
     "legalPrivacy": "개인정보 처리방침 (영문)",
-    "networkOptions": "런처의 ‘설정’에서 업데이트 확인과 익명 통계를 따로 끌 수 있어요. CDN과 프록시에는 IP 주소가 포함된 일반 접속 기록이 남을 수 있어요.",
+    "networkOptions": "런처 설정에서 업데이트 확인과 익명 통계를 따로 끌 수 있어요. 이 사이트와 CDN, 프록시의 접속 기록에는 IP 주소가 포함될 수 있으며 통계와 별도로 저장됩니다.",
     "pendingHash": "제작이 끝나면 선택한 APK의 체크섬이 표시됩니다.",
     "receiving": "다운로드 중",
     "verified": "APK 확인 완료. 브라우저에서 저장을 확인하세요.",
@@ -669,7 +673,7 @@ Object.assign(messages, {
     "noshare": "원본 XAPK와 패치한 APK 모두 재배포하지 말아 주세요.",
     "why": "설치 파일을 다시 올리거나 공유 드라이브에 올리면 유지보수자에게 저작권 신고가 들어와 프로젝트를 내리게 될 수도 있어요. 이 작은 프로젝트가 계속될 수 있도록 함께 지켜 주셔서 고마워요.",
     "support": "문제가 생겼나요?",
-    "help": "휴대폰 기종, 기념판 버전, 어느 단계에서 문제가 생겼는지 알려 주세요. 화면 캡처나 진단 로그도 도움이 돼요.",
+    "help": "휴대폰 기종, 기념판 버전, 문제가 생긴 단계를 알려 주세요. 필요하면 개인 정보를 가린 뒤 화면이나 로그에서 관련 부분만 보내 주세요. 전체 로그, 저장 데이터, 설치 파일은 보내지 마세요.",
     "issue": "GitHub에 문제 신고 ↗",
     "discord": "Discord에서 이야기하기 ↗",
     "footer": "팬들이 독립적으로 운영하는 프로젝트이며 NEOWIZ와 관련이 없어요. 게임과 원작 리소스의 권리는 각 권리자에게 있어요.",
@@ -699,7 +703,8 @@ const controls = {
     "navHelp": "帮助",
     "original": "原版安装包",
     "architecture": "输出架构",
-    "rpcHint": "勾选后，游戏默认向本机已登录的 Discord 分享章节、莉莉等级、曲名或关卡和游玩时长。可在启动器设置中关闭。",
+    "rpcReminder": "更新后想继续使用 Discord 动态，请再次勾选。留空会下载普通版。",
+    "rpcHint": "仅限年满 13 岁且符合当地 Discord 最低年龄要求的玩家。勾选后，进入游戏时默认向已登录的 Discord 分享游戏、章节、莉莉等级、曲名或关卡及游玩时长。谁能看到取决于你的 Discord 设置。开始前可在启动器关闭，原来关闭的仍会保持关闭。",
     "standard": "标准 · 自动选择",
     "v7": "仅 ARMv7 · 32 位",
     "v8": "仅 ARM64 · 64 位",
@@ -715,7 +720,8 @@ const controls = {
     "navHelp": "Help",
     "original": "Original package",
     "architecture": "Architecture",
-    "rpcHint": "If selected, the game shares your chapter, Lily’s level, song or stage and play time with the signed-in Discord app by default. You can turn it off in launcher settings.",
+    "rpcReminder": "To keep Discord activity after updating, check the box again. Leave it empty for the standard edition.",
+    "rpcHint": "Only select this if you’re at least 13 and meet Discord’s local minimum age. When you start playing, your signed-in Discord app can show others the game, chapter, Lily’s level, song or stage and elapsed time according to your Discord settings. Sharing defaults to on. Turn it off in the launcher before playing if you prefer. A previous off setting stays off.",
     "standard": "Standard · Automatic",
     "v7": "ARMv7 only · 32-bit",
     "v8": "ARM64 only · 64-bit",
@@ -731,7 +737,8 @@ const controls = {
     "navHelp": "協助",
     "original": "原版安裝檔",
     "architecture": "輸出架構",
-    "rpcHint": "勾選後，遊戲預設向本機已登入的 Discord 分享章節、莉莉等級、曲名或關卡和遊玩時間。可在啟動器設定中關閉。",
+    "rpcReminder": "更新後想繼續使用 Discord 動態，請再次勾選。留空會下載一般版。",
+    "rpcHint": "僅限年滿 13 歲且符合當地 Discord 最低年齡要求的玩家。勾選後，進入遊戲時預設向已登入的 Discord 分享遊戲、章節、莉莉等級、曲名或關卡及遊玩時間。誰能看到取決於你的 Discord 設定。開始前可在啟動器關閉，先前已關閉的會保持關閉。",
     "standard": "標準 · 自動選擇",
     "v7": "僅 ARMv7 · 32 位元",
     "v8": "僅 ARM64 · 64 位元",
@@ -747,7 +754,8 @@ const controls = {
     "navHelp": "ヘルプ",
     "original": "オリジナルのファイル",
     "architecture": "対象アーキテクチャ",
-    "rpcHint": "選択すると、端末でログイン中の Discord に章、リリーのレベル、曲名やステージ、プレイ時間が初期設定で表示されます。ランチャーの設定でオフにできます。",
+    "rpcReminder": "更新後も Discord のアクティビティを使う場合は、もう一度チェックしてください。未選択なら通常版になります。",
+    "rpcHint": "13歳以上で、お住まいの地域の Discord の最低年齢を満たす方のみ選択してください。ゲーム開始時にログイン中の Discord への共有が初期設定で始まります。Discord の設定に応じて、ゲーム名、章、リリーのレベル、曲名やステージ、プレイ時間が他の人に表示されます。開始前にランチャーでオフにでき、以前のオフ設定も引き継がれます。",
     "standard": "標準 · 自動選択",
     "v7": "ARMv7 のみ · 32 ビット",
     "v8": "ARM64 のみ · 64 ビット",
@@ -763,7 +771,8 @@ const controls = {
     "navHelp": "도움말",
     "original": "원본 설치 파일",
     "architecture": "아키텍처",
-    "rpcHint": "선택하면 이 기기에서 로그인한 Discord에 챕터, 릴리 레벨, 곡 또는 스테이지와 플레이 시간이 기본으로 표시됩니다. 런처 설정에서 끌 수 있습니다.",
+    "rpcReminder": "업데이트 후에도 Discord 활동을 사용하려면 다시 선택하세요. 선택하지 않으면 일반판을 받습니다.",
+    "rpcHint": "만 13세 이상이며 거주 지역의 Discord 최소 연령을 충족하는 경우에만 선택하세요. 게임 시작 시 로그인한 Discord에 활동을 공유하는 기능이 기본으로 켜집니다. Discord 설정에 따라 다른 사람에게 게임 이름, 챕터, 릴리 레벨, 곡 또는 스테이지와 플레이 시간이 표시될 수 있어요. 시작 전에 런처에서 끌 수 있고, 이전에 껐다면 그대로 유지됩니다.",
     "standard": "표준 · 자동 선택",
     "v7": "ARMv7 전용 · 32비트",
     "v8": "ARM64 전용 · 64비트",
@@ -1000,7 +1009,7 @@ function download(result){
 }
 async function prepareDownload(result) {
   const mode = $('abi').value || 'standard';
-  const rpc = !!health?.discordAvailable && $('rpc').checked;
+  const rpc = !!health?.discordAvailable && rpcOptedIn && $('rpc').checked;
   const query = mode === 'standard' && !rpc ? '' : '?abi=' + encodeURIComponent(mode) + (rpc?'&discord=1':'');
   if (result.transferSupported) {
     result = await json('/api/v1/download/' + encodeURIComponent(result.downloadToken) + query, {
@@ -1101,9 +1110,19 @@ $('upload').onclick=async()=>{
 const ready=json('/healthz').then(h=>{
   health=h;
   if(h.discordAvailable){
+    // Update links and restored form values cannot opt a player into sharing.
+    const rpc=$('rpc');
+    rpc.checked=false;
+    if(new URLSearchParams(location.search).get('discord')==='1'){
+      $('rpcReminder').hidden=false;
+      rpc.setAttribute('aria-describedby','rpcReminder rpcHint');
+    }
+    rpc.onchange=event=>{
+      rpcOptedIn=event.isTrusted && rpc.checked;
+      rpc.checked=rpcOptedIn;
+      $('abi').onchange();
+    };
     $('rpcOption').hidden=false;
-    $('rpc').checked=location.search==='?discord=1';
-    $('rpc').onchange=$('abi').onchange;
   }
   for(const option of $('abi').options||[]){
     if(option.value!=='standard')option.disabled=!h.androidAbis?.includes(option.value);
