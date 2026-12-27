@@ -15,7 +15,7 @@ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function element(){return {textContent:'',value:'',disabled:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children}}}
 async function page(browserLanguage, stored, blocked=false, prebuilt=true, discord=false, search=""){
  const nodes=new Map();
- for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','rpcOption','rpc','rpcSize','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
+ for(const id of ['source','status','patchLog','logLines','cacheHit','progress','language','filename','upload','hash','versions','abi','mode','rpcOption','rpc','rpcSize','hint','rev','drop','artifact','awaitBuild','apkDigest','certificate'])nodes.set(id,element());
  nodes.get('upload').disabled=true;
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
@@ -47,7 +47,14 @@ assert.equal(en.nodes.get('versions').children[0].children[1].textContent,'Not r
 vm.runInContext("health.components={server:{commit:'97d8c39dee247f30e9576612eff88022ba063c40',sourceUpdatedAt:'2026-09-06T09:26:51Z'}};renderVersions()",en.context);
 assert.equal(en.nodes.get('versions').children[0].children[1].textContent,'97d8c39');
 assert.equal(en.nodes.get('versions').children[0].children[2].textContent,'2026-09-06 09:26:51 UTC');
-assert.match(en.nodes.get('status').textContent,/Supports the original Android 8.0.0 XAPK/);
+assert.match(en.nodes.get('status').textContent,/original Guitar Girl 8\.0\.0 XAPK/);
+assert.ok(html.indexOf('data-i18n="platform"') < html.indexOf('id="source"'));
+assert.ok(vm.runInContext('Object.values(messages).every(m=>m.platform.includes("Android 7.0"))',en.context));
+en.nodes.get('abi').value='armeabi-v7a';
+en.nodes.get('abi').onchange();
+assert.match(en.nodes.get('mode').textContent,/ARMv7/);
+en.nodes.get('abi').value='standard';
+en.nodes.get('abi').onchange();
 assert.ok(en.labels.every(label=>label.textContent && label.textContent!==label.dataset.i18n));
 let exchanges=0;
 en.context.fetch=async(url,options)=>{

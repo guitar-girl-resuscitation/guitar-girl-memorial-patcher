@@ -10,26 +10,26 @@ header,main,footer{width:min(1100px,94%);margin:auto}
 a{color:var(--pink);text-underline-offset:4px}a:hover{color:var(--green)}
 button,select,input{font:inherit}button,select,summary{cursor:pointer}
 :focus-visible,.drop:focus-within{outline:2px solid var(--green);outline-offset:3px}
-header,nav,.bar,.links,.row,.brand{display:flex;align-items:center;gap:16px}
+header,nav,.bar,.links,.brand{display:flex;align-items:center;gap:16px}
 header{min-height:74px;justify-content:space-between}
 .brand{font:bold 19px var(--mono);color:var(--ink);text-decoration:none;gap:10px}
 .brand svg{color:var(--pink)}
 nav{margin-left:auto;font-size:14px}nav a{text-decoration:none;color:var(--muted);padding:10px 3px}
 nav a:hover,nav a[aria-current]{color:var(--pink);box-shadow:inset 0 -2px}
 select{background:var(--bg);border:1px solid var(--line);padding:7px 10px;color:var(--ink);min-height:42px;max-width:100%}
-main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:18px;align-items:start}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:18px;align-items:start}
 section,details{background:var(--panel);border:1px solid var(--line);padding:22px;min-width:0;scroll-margin-top:12px}
 .tool{padding:0}.bar{background:var(--bar);padding:10px 18px;font:13px var(--mono);border-bottom:1px solid var(--line);gap:10px}
 .dots{color:var(--pink);letter-spacing:3px}.dots b{color:#f1c084}.dots i{color:var(--green);font-style:normal}
 #rev{margin-left:auto;color:var(--green)}
 .inner{padding:24px 26px 20px}
 h1,h2,h3,p{margin:0}h1{font:bold clamp(26px,3.5vw,41px)/1.14 var(--mono);letter-spacing:-.05em}
-h1 span{color:var(--pink)}h2{font-size:18px;line-height:1.45;margin-bottom:16px}h3{font-size:16px}
+h1 span{color:var(--pink);display:block;font-size:.84em;margin-top:4px}h2{font-size:18px;line-height:1.45;margin-bottom:16px}h3{font-size:16px}
 p,li,footer{color:var(--muted);font-size:15px}p{margin:.55em 0}strong,li h3{color:var(--ink)}
 .tag,.field,.num,summary,code,small{font-family:var(--mono)}
 .tag,.num{font-size:13px;color:var(--violet);letter-spacing:.04em}.tag{margin-right:9px}
 .intro{margin:12px 0 22px;max-width:62ch}
-.field{display:block;font-weight:bold;margin:18px 0 9px}.num{margin-right:10px;color:var(--pink)}
+.field{display:block;font-weight:bold;margin:18px 0 9px}.num{color:var(--pink)}
 .drop{display:flex;align-items:center;gap:16px;position:relative;cursor:pointer;padding:16px;background:var(--bg);border:1px dashed #9978aa;overflow-wrap:anywhere}
 .drop:hover,.drop.over{border-color:var(--pink);background:#261e30}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
@@ -62,8 +62,20 @@ progress::-moz-progress-bar{background:var(--pink)}
 @media(pointer:coarse){.buildDetails summary{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){.logLine.wait b{animation:pulse 1s ease-in-out alternate infinite}}
 @keyframes pulse{to{opacity:.45}}
-.row{justify-content:space-between;margin-top:18px}.row label{margin:0}.row select{min-width:43%}
-#rpcOption{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.field{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.num{margin:0}
+.platform{margin-left:auto;color:var(--green);font: bold 13px/1.6 var(--mono)}
+.options{padding:0;border:0;border-top:1px solid var(--line);margin-top:14px}
+.options summary{padding:10px 0;line-height:24px;font-size:14px}
+.options summary{display:flex;align-items:center;gap:8px}.options summary:before{content:"+"}.options[open] summary:before{content:"−"}.options summary::-webkit-details-marker{display:none}#mode{margin-left:auto;color:var(--ink);font-weight:normal}
+.options select{width:100%}
+.guide p[data-i18n="upgrade"]{border-left:2px solid var(--pink);padding:2px 0 2px 14px;margin:18px 0 0}
+.guide a{padding:0}
+.guide li+li{padding-top:12px;margin-top:12px}
+.guide p{font-size:14px}
+.guide .tag{color:var(--green)}
+#rpcOption{border-top:1px solid var(--line);padding-top:4px}
+#rpcHint{margin:0 0 0 28px}#rpcSize{margin-left:auto}
 #rpcOption label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer;min-height:44px}
 #rpc{width:20px;height:20px;accent-color:var(--pink);margin:0}
 #rpcHint,#rpcSize{font-size:14px}#rpcSize{color:var(--pink)}
@@ -80,14 +92,15 @@ li{position:relative;padding-left:33px;counter-increment:step}
 li+li{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 li:before{content:counter(step,decimal-leading-zero);position:absolute;left:0;color:var(--pink);font: bold 15px/1.75 var(--mono)}
 li p{margin:.25em 0}li a{display:inline-block;padding:6px 0}
-aside{display:grid;gap:18px;grid-column:2;grid-row:1/4;min-width:0}
-.band,.sharing{grid-column:1}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+aside{display:grid;gap:18px;grid-column:2;grid-row:1;align-content:start;min-width:0}
+.band{grid-column:1;align-self:stretch}.sharing{grid-column:2}.support p,.support a{font-size:14px}.support .links a{flex:1 1 auto;text-align:center}.sharing p{font-size:14px}.support:target{border-color:var(--pink)}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .links{flex-wrap:wrap;gap:10px;margin-top:14px}.links a,nav .repo{padding:9px 13px;border:1px solid #705378;text-decoration:none;background:var(--bar);color:var(--pink)}
 .links a:hover,nav .repo:hover{border-color:var(--green);color:var(--green)}
 summary{font-weight:bold;color:var(--violet)}.version-note,small,footer p{font-size:13px}
 #versions article{display:grid;grid-template-columns:1fr auto;padding:9px 0;border-bottom:1px solid var(--line);font:14px/1.5 var(--mono)}
 small{grid-column:1/-1;color:var(--muted)}code{color:var(--green);overflow-wrap:anywhere}#hash{display:block;font-size:12px;margin-top:12px}
-.transparency{padding:0 20px 14px}.transparency details{padding:0 0 14px;border:0;border-bottom:1px solid var(--line)}
+.transparency{padding:0 24px 14px}.transparency details:last-child{border-bottom:0;padding-bottom:0}.transparency details{padding:0 0 14px;border:0;border-bottom:1px solid var(--line)}
+.brief{padding:12px 0;margin:0;border-bottom:1px solid var(--line)}
 .transparency summary{padding-top:14px;cursor:pointer}.transparency h3{margin-top:14px;font-size:14px}
 .transparency p{font-size:14px;line-height:1.65}.transparency small,.transparency code{display:block;font-size:13px}
 .transparency code{user-select:all;margin:4px 0 12px}
@@ -96,12 +109,12 @@ footer{padding:17px 0 28px}.legal{display:flex;gap:0 20px;flex-wrap:wrap}
 @media(max-width:800px){
 header{flex-wrap:wrap;gap:4px;padding:12px 0}nav{order:3;width:100%;gap:14px;overflow-x:auto;white-space:nowrap}
 nav .repo{margin-left:auto;padding:8px}main,aside{display:flex;flex-direction:column;align-items:stretch;gap:14px}
-aside{display:contents}.tool{order:0}.guide{order:1}.band{order:2}.sharing{order:3}.support{order:4}details{order:5}
+aside{display:contents}.tool{order:0}.guide{order:1}.band{order:3}.sharing{order:4}.support{order:2}details{order:5}
 section,details,.inner{padding:18px}.tool{padding:0}#status,#patchLog{padding:12px 18px}.logLine{gap:6px}
-.twocol{grid-template-columns:1fr;gap:10px}.links a,li a,summary{min-height:44px}
+.twocol{grid-template-columns:1fr;gap:10px}.links a,summary{min-height:44px}.guide a{padding:8px 0}.transparency details{padding-bottom:0}.transparency summary{padding:12px 0}
 select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 }
-@media(max-width:500px){header,main,footer{width:calc(100% - 24px)}.row{display:block}.row select{width:100%;margin-top:8px}.brand{font-size:17px}.drop{padding:12px;gap:10px}h1 span{display:block;font-size:.8em;margin-top:4px}.links a{width:100%;text-align:center}nav{gap:10px;font-size:13px}nav a{min-height:44px}.dots{letter-spacing:1px}}
+@media(max-width:500px){header,main,footer{width:calc(100% - 24px)}.transparency{padding:0 18px 14px}.platform{width:100%;padding-left:3.2em}.options summary{font-size:13px}#mode{max-width:60%;text-align:right}.bar{flex-wrap:wrap}.brand{font-size:17px}.drop{padding:12px;gap:10px}.links a{width:100%;text-align:center}nav{gap:10px;font-size:13px}nav a{min-height:44px}.dots{letter-spacing:1px}}
 </style></head><body>
 <header><a class="brand" href="#patcher"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 10v6m5-11v16m5-19v22m5-17v12m5-9v6"/></svg>Guitar Girl</a>
 <nav><a href="#patcher" data-i18n="navBuild"></a><a href="#guide" data-i18n="navGuide"></a><a href="#support" data-i18n="navHelp"></a><a class="repo" href="https://ggm-patcher.xuetao.host/github">GitHub ↗</a></nav><select id="language" aria-label="Language / 语言"><option value="zh">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></header>
@@ -111,12 +124,15 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <div class="inner">
 <h1>Guitar Girl <span>Fan Memorial Build</span></h1>
 <p class="intro" data-i18n="intro"></p>
-<div class="field"><span class="num">01 /</span><span data-i18n="original"></span></div>
+<div class="field"><span class="num">01 /</span><span data-i18n="original"></span><span class="platform" data-i18n="platform">Android 7.0+</span></div>
 <label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file"></label>
 <progress id="progress" max="1" value="0"></progress>
-<div class="row"><label class="field" for="abi"><span class="num">02 /</span><span data-i18n="architecture"></span></label>
-<select id="abi" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select></div>
+<div class="field"><span class="num">02 /</span><span data-i18n="options"></span></div>
+<details class="options">
+<summary><span id="archLabel" data-i18n="architecture"></span><span id="mode"></span></summary>
+<select id="abi" aria-labelledby="archLabel" aria-describedby="hint"><option value="standard" data-i18n="standard"></option><option value="armeabi-v7a" data-i18n="v7"></option><option value="arm64-v8a" data-i18n="v8"></option></select>
 <p id="hint" aria-live="polite"></p>
+</details>
 <div id="rpcOption" hidden>
 <label for="rpc"><input id="rpc" type="checkbox" aria-describedby="rpcHint"> Discord Rich Presence <span id="rpcSize"></span></label>
 <p id="rpcHint" data-i18n="rpcHint"></p>
@@ -128,6 +144,7 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 </div>
 <div id="status" role="status"></div>
 <div class="transparency">
+<p class="brief" data-i18n="brief"></p>
 <details><summary data-i18n="trust"></summary>
 <h3 data-i18n="alerts"></h3><p data-i18n="alertHelp"></p>
 <p><a href="https://github.com/guitar-girl-resuscitation" target="_blank" rel="noopener noreferrer">github.com/guitar-girl-resuscitation ↗</a></p>
@@ -138,15 +155,19 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 <a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-patch">Patch ↗</a>
 <a href="https://github.com/guitar-girl-resuscitation/guitar-girl-memorial-patcher">Patcher ↗</a></div>
 </details>
-<h3 data-i18n="privacy"></h3><p data-i18n="networkInfo"></p>
+<details><summary data-i18n="privacy"></summary><p data-i18n="networkInfo"></p>
 <p data-i18n="whyCount"></p>
 <p data-i18n="networkOptions"></p>
+</details>
+<details><summary data-i18n="tech">构建信息</summary><p class="version-note" data-i18n="versionsTitle"></p><div id="versions"></div><code id="hash"></code></details>
 </div></section>
 <aside><section class="guide" id="guide"><h2><span class="tag">GUIDE /</span><span data-i18n="guide">从原版到纪念版</span></h2><ol>
 <li><h3 data-i18n="step1">准备原版 XAPK</h3><p data-i18n="get">需要 Android 最终版 Guitar Girl 8.0.0 的完整、未修改 XAPK。先找找自己的下载备份；也可以在 APKPure 等应用目录核对游戏名和版本。请使用你有权使用的副本。</p></li>
 <li><h3><a href="#patcher" data-i18n="step2">制作并下载</a></h3><p data-i18n="make">在本页选择原包。版本符合要求后，点「制作纪念版」，再点出现的下载按钮，把纪念版 APK 保存到手机。</p></li>
-<li><h3 data-i18n="step3">安装，回去听歌</h3><p data-i18n="install">打开下载好的纪念版 APK，按 Android 提示安装。打开 Guitar Girl Fan Memorial Build，点「启动纪念版」，戴上耳机，欢迎回来！</p></li></ol><p data-i18n="upgrade"></p></section> <details><summary data-i18n="tech">构建信息</summary><p class="version-note" data-i18n="versionsTitle"></p><div id="versions"></div><code id="hash"></code></details></aside>
-<section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section> <section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section> <section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
+<li><h3 data-i18n="step3">安装，回去听歌</h3><p data-i18n="install">打开下载好的纪念版 APK，按 Android 提示安装。打开 Guitar Girl Fan Memorial Build，点「启动纪念版」，戴上耳机，欢迎回来！</p></li></ol><p data-i18n="upgrade"></p></section>
+<section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们你的手机型号、纪念版版本，以及在哪一步遇到了问题。截图或诊断日志也很有用。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
+</aside>
+<section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section> <section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
 </main>
 <footer><p data-i18n="footer">本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。</p>
 <div class="legal">
@@ -171,7 +192,7 @@ const messages={
     "retry": "请在 {seconds} 秒后重试",
     "download": "下载已完成的纪念版 APK",
     "retryApk": "重新下载 APK",
-    "trust": "安全与构建信息",
+    "trust": "安全提示与 APK 校验",
     "alerts": "为什么有些安全软件会提醒我？",
     "alertHelp": "原版也曾出现类似的安全提醒。纪念版使用独立证书签名。如果你有疑虑，可以先看看具体警告，再决定要不要安装。也可以把下面的 GitHub 组织链接和警告内容一起发给 AI，请它帮你读读源码、分析可能的原因。安装前，建议把下载文件的 SHA-256 和本页显示的 APK SHA-256 对照一下，确认两者一致。",
     "signing": "签名证书 SHA-256",
@@ -194,7 +215,10 @@ const messages={
     "uploading": "正在上传并制作纪念版，请稍候……",
     "verifyButton": "制作纪念版",
     "uploadButton": "制作纪念版",
-    "supported": "支持 Android 原版 {version} XAPK",
+    "platform": "需要 Android 7.0 或更高版本",
+    "options": "可选设置",
+    "brief": "联网时默认检查更新并发送匿名启动和更新统计，可在启动器中关闭。",
+    "supported": "请选择 Guitar Girl {version} 原版 XAPK",
     "loadFailed": "无法读取部署配置：{error}",
     "failed": "操作失败：{error}",
     "stage_pending": "等待上传和原包校验完成",
@@ -249,7 +273,7 @@ const messages={
     "issue": "在 GitHub 提交反馈 ↗",
     "discord": "去 Discord 聊聊 ↗",
     "footer": "本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。",
-    "tech": "构建信息",
+    "tech": "组件版本",
     "jump": "已有原包？前往选择文件 ↓"
   },
   "en": {
@@ -266,7 +290,7 @@ const messages={
     "retry": "Retry in {seconds} seconds",
     "download": "Download the Memorial Build APK",
     "retryApk": "Retry APK download",
-    "trust": "Security & build details",
+    "trust": "Security alerts & APK verification",
     "alerts": "Why might I see a security warning?",
     "alertHelp": "Similar warnings have appeared for the original game. This build uses a separate signing certificate. If you’re unsure, read the warning and decide whether you’re comfortable installing. You can also share the GitHub organization link below and the warning text with an AI and ask it to review the code for possible causes. Before installing, we recommend checking that the SHA-256 of your downloaded file matches the APK SHA-256 shown on this page.",
     "signing": "Signing certificate SHA-256",
@@ -289,7 +313,10 @@ const messages={
     "uploading": "Uploading and building your memorial edition…",
     "verifyButton": "Build memorial edition",
     "uploadButton": "Build memorial edition",
-    "supported": "Supports the original Android {version} XAPK",
+    "platform": "Requires Android 7.0+",
+    "options": "Optional settings",
+    "brief": "When online, the launcher checks for updates and sends anonymous launch and update counts by default. You can turn off reporting in settings.",
+    "supported": "Choose the original Guitar Girl {version} XAPK",
     "loadFailed": "Could not load deployment configuration: {error}",
     "failed": "Operation failed: {error}",
     "stage_pending": "Waiting for upload and validation",
@@ -344,7 +371,7 @@ const messages={
     "issue": "Report an issue on GitHub ↗",
     "discord": "Talk to us on Discord ↗",
     "footer": "Independently maintained by fans and unaffiliated with NEOWIZ. The game and original assets belong to their respective rights holders.",
-    "tech": "Build details",
+    "tech": "Component versions",
     "jump": "Have the XAPK? Go to file selection ↓"
   }
 };
@@ -365,7 +392,7 @@ Object.assign(messages, {
     "retry": "請在 {seconds} 秒後再試",
     "download": "下載紀念版 APK",
     "retryApk": "重新下載 APK",
-    "trust": "安全與建置資訊",
+    "trust": "安全提示與 APK 驗證",
     "alerts": "為什麼安全軟體會顯示警告？",
     "alertHelp": "原版也曾出現類似的安全警告。紀念版使用獨立憑證簽署。如果有疑慮，可以先看看警告內容，再決定是否安裝。也可以把下方的 GitHub 組織連結和警告內容一起交給 AI，請它幫忙讀原始碼、分析可能的原因。安裝前，建議比對下載檔案的 SHA-256 與本頁顯示的 APK SHA-256，確認兩者一致。",
     "signing": "簽署憑證 SHA-256",
@@ -387,7 +414,10 @@ Object.assign(messages, {
     "badRange": "檔案驗證範圍無效",
     "uploading": "正在上傳並製作紀念版，請稍候……",
     "verifyButton": "製作紀念版",
-    "supported": "支援 Android 原版 {version} XAPK",
+    "platform": "需要 Android 7.0 以上版本",
+    "options": "選用設定",
+    "brief": "連線時預設會檢查更新並傳送匿名啟動與更新統計，可在啟動器中關閉統計。",
+    "supported": "請選擇 Guitar Girl {version} 原版 XAPK",
     "loadFailed": "無法讀取網站設定：{error}",
     "failed": "操作失敗：{error}",
     "stage_pending": "等待上傳及驗證完成",
@@ -441,7 +471,7 @@ Object.assign(messages, {
     "issue": "到 GitHub 回報問題 ↗",
     "discord": "來 Discord 聊聊 ↗",
     "footer": "本專案由玩家獨立維護，與 NEOWIZ 無關。遊戲與原作素材的權利歸各權利人所有。",
-    "tech": "建置資訊",
+    "tech": "元件版本",
     "jump": "已經有原版檔案？前往選取 ↓",
     "versionsTitle": "此網站使用的元件 · 原始碼更新時間（UTC）",
     "unknownVersion": "未記錄",
@@ -463,7 +493,7 @@ Object.assign(messages, {
     "retry": "{seconds} 秒後にもう一度お試しください",
     "download": "記念版 APK をダウンロード",
     "retryApk": "APK を再ダウンロード",
-    "trust": "安全性とビルド情報",
+    "trust": "セキュリティ警告と APK の検証",
     "alerts": "セキュリティ警告が出るのはなぜ？",
     "alertHelp": "オリジナル版でも同様の警告が出たことがあります。記念版は独自の証明書で署名しています。気になる場合は警告の内容を確認してから、インストールするかどうかを決めてください。下の GitHub 組織のリンクと警告文を AI に渡して、ソースコードから考えられる原因を調べてもらうこともできます。インストール前に、ダウンロードしたファイルの SHA-256 がこのページの「APK SHA-256」と一致するか確認しておくと安心です。",
     "signing": "署名証明書の SHA-256",
@@ -485,7 +515,10 @@ Object.assign(messages, {
     "badRange": "ファイルの確認範囲が無効です",
     "uploading": "アップロードして記念版を作成しています…",
     "verifyButton": "記念版を作成",
-    "supported": "対応ファイル：Android オリジナル版 {version} の XAPK",
+    "platform": "Android 7.0 以上が必要です",
+    "options": "オプション",
+    "brief": "オンライン時は更新を確認し、起動と更新の匿名統計を送信します。統計の送信はランチャーでオフにできます。",
+    "supported": "Guitar Girl {version} のオリジナル XAPK を選択してください",
     "loadFailed": "サイトの設定を読み込めませんでした：{error}",
     "failed": "処理に失敗しました：{error}",
     "stage_pending": "アップロードと検証を待機中",
@@ -539,7 +572,7 @@ Object.assign(messages, {
     "issue": "GitHub で問題を報告 ↗",
     "discord": "Discord で相談 ↗",
     "footer": "ファンが独立して運営する、NEOWIZ 非公式のプロジェクトです。ゲームおよび原作素材の権利は各権利者に帰属します。",
-    "tech": "ビルド情報",
+    "tech": "コンポーネントのバージョン",
     "jump": "XAPK をお持ちの方はファイル選択へ ↓",
     "versionsTitle": "使用中のコンポーネントとソースの更新日時（UTC）",
     "unknownVersion": "記録なし",
@@ -561,7 +594,7 @@ Object.assign(messages, {
     "retry": "{seconds}초 후에 다시 시도해 주세요",
     "download": "기념판 APK 다운로드",
     "retryApk": "APK 다시 다운로드",
-    "trust": "보안 및 빌드 정보",
+    "trust": "보안 경고 및 APK 검증",
     "alerts": "보안 경고가 뜨는 이유가 뭔가요?",
     "alertHelp": "원작에서도 비슷한 경고가 뜬 적이 있어요. 기념판은 별도 인증서로 서명해요. 걱정된다면 경고 내용을 읽어 보고 설치할지 결정해 주세요. 아래 GitHub 조직 링크와 경고 내용을 AI에 보내 소스 코드에서 가능한 원인을 찾아 달라고 해도 좋아요. 설치하기 전에 다운로드한 파일의 SHA-256이 이 페이지에 표시된 APK SHA-256과 일치하는지 확인해 보세요.",
     "signing": "서명 인증서 SHA-256",
@@ -583,7 +616,10 @@ Object.assign(messages, {
     "badRange": "파일 확인 범위가 올바르지 않아요",
     "uploading": "파일을 업로드하고 기념판을 만드는 중…",
     "verifyButton": "기념판 만들기",
-    "supported": "지원 파일: Android {version} 원본 XAPK",
+    "platform": "Android 7.0 이상 필요",
+    "options": "선택 설정",
+    "brief": "온라인 상태에서는 기본적으로 업데이트를 확인하고 익명 실행 및 업데이트 통계를 전송합니다. 런처에서 통계 전송을 끌 수 있습니다.",
+    "supported": "Guitar Girl {version} 원본 XAPK를 선택하세요",
     "loadFailed": "사이트 설정을 불러올 수 없어요: {error}",
     "failed": "처리하지 못했어요: {error}",
     "stage_pending": "업로드 및 확인 대기 중",
@@ -637,7 +673,7 @@ Object.assign(messages, {
     "issue": "GitHub에 문제 신고 ↗",
     "discord": "Discord에서 이야기하기 ↗",
     "footer": "팬들이 독립적으로 운영하는 프로젝트이며 NEOWIZ와 관련이 없어요. 게임과 원작 리소스의 권리는 각 권리자에게 있어요.",
-    "tech": "빌드 정보",
+    "tech": "구성 요소 버전",
     "jump": "원본이 있나요? 파일 선택으로 이동 ↓",
     "versionsTitle": "사용 중인 구성 요소 · 소스 업데이트 시각(UTC)",
     "unknownVersion": "기록 없음",
@@ -838,6 +874,7 @@ $('language').onchange=()=>{language=$('language').value;try{localStorage.setIte
 function renderMode(){
   const mode=$('abi').value||'standard';
   if(health?.discordAvailable) $('rpcSize').textContent='+'+(mode==='armeabi-v7a'?6:mode==='arm64-v8a'?9:15)+' MiB';
+  $('mode').textContent=t(mode==='armeabi-v7a'?'v7':mode==='arm64-v8a'?'v8':'standard');
   $('hint').className=mode==='standard'?'':'warn';
   $('hint').textContent=t(mode==='armeabi-v7a'?'hint7':mode==='arm64-v8a'?'hint8':'defaultHint');
   const code=health?.androidVersion?.versionCode;
