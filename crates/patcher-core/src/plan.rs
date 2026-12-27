@@ -41,7 +41,7 @@ impl PatchPlan {
     /// Bump this only when a Patcher change requires players to reinstall.
     /// Web/UI and deployment revisions deliberately do not participate.
     pub fn game_build(patch: &str, server: &str) -> String {
-        const APK_EPOCH: u32 = 1;
+        const APK_EPOCH: u32 = 2; // Unity audio backend selection for Android 8.1.
         hex::encode(Sha256::digest(format!("ggfm/{APK_EPOCH}\0{patch}\0{server}")))
     }
 
@@ -71,12 +71,11 @@ impl PatchPlan {
         {
             return Err(PlanError::InvalidApplicationId);
         }
+        let game_build = Self::game_build(&artifacts.patch_commit, &artifacts.server_version);
         let tuple = format!(
-            "{}\0{}\0{}\0{}\0{}\0{}\0{}\0{}",
+            "{game_build}\0{}\0{}\0{}\0{}\0{}\0{}",
             package.outer_sha256,
-            artifacts.patch_commit,
             artifacts.patch_version,
-            artifacts.server_version,
             artifacts.server_sha256,
             artifacts.server_abi,
             application_id,
@@ -88,7 +87,7 @@ impl PatchPlan {
             application_label: manifest.output.label.clone(),
             signer_fingerprint: artifacts.signer_fingerprint.clone(),
             cache_key,
-            game_build: Self::game_build(&artifacts.patch_commit, &artifacts.server_version),
+            game_build,
             update_origin: None,
             deployment_revision: None,
             stages: vec![

@@ -16,6 +16,8 @@ use crate::{CompatibilityManifest, Limits, PatchPlan, VerifiedPackage, sha256_fi
 
 #[path = "standalone.rs"]
 mod standalone;
+#[path = "unity_audio.rs"]
+mod unity_audio;
 #[path = "discord.rs"]
 mod discord;
 pub use discord::DiscordBundle;
@@ -268,8 +270,8 @@ impl Pipeline {
             } else {
                 // Apktool 3 does not pass a framework table to aapt2 when a
                 // split contains only a manifest. Compile that manifest with
-                // aapt2 directly, then replace only AndroidManifest.xml in the
-                // original split so native/assets payloads remain byte-exact.
+                // aapt2 directly. Reuse all other original entries except the
+                // two audio SDK checks in the verified native splits.
                 let manifest_apk = unsigned_dir.join(format!("{}.manifest.apk", split.name));
                 run_checked(
                     &self.tools.aapt2,
@@ -287,11 +289,15 @@ impl Pipeline {
                 let compiled_manifest =
                     unsigned_dir.join(format!("{}.AndroidManifest.xml", split.name));
                 extract_zip_member(&manifest_apk, "AndroidManifest.xml", &compiled_manifest)?;
-                append_zip_entries(
-                    &extracted.join(&split.name),
-                    &unsigned,
-                    &[(&compiled_manifest, "AndroidManifest.xml".to_owned())],
-                )?;
+                let mut replacements = vec![(&compiled_manifest, "AndroidManifest.xml".to_owned())];
+                let player;
+                if let Some(abi) = unity_audio::split_abi(&split.name) {
+                    let member = abi.library("libunity.so");
+                    player = decoded.join(&member);
+                    unity_audio::patch(&player, abi)?;
+                    replacements.push((&player, member));
+                }
+                append_zip_entries(&extracted.join(&split.name), &unsigned, &replacements)?;
             }
             rebuilt.insert(split.name.clone(), unsigned);
             enforce_work_quota(workspace.path(), self.limits.max_work_bytes)?;
