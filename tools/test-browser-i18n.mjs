@@ -19,14 +19,44 @@ async function page(browserLanguage, stored, blocked=false, prebuilt=true, disco
  nodes.get('upload').disabled=true;
  nodes.set('rpcReminder',{...element(),hidden:true});
  nodes.get('rpcOption').hidden=true;
+ for(const id of ['rules','rulesContinue','rulesRetry','rulesBar','rulesDialog'])nodes.set(id,{...element(),hidden:id!=='rules'});
+ const dialog=nodes.get('rulesDialog');
+ Object.assign(dialog,{open:false,addEventListener(k,fn){this[k]=fn},showModal(){this.open=true},close(){this.open=false}});
+ nodes.get('language').parentNode=element();
+ for(const id of ['rulesRetry','helpRetry','workRetry'])nodes.set(id,{...element(),scrollIntoView(){}});
+ nodes.get('rules').elements={sharing:{value:''},help:{value:''},work:{value:''}};
+ for(const id of ['sharingStep','helpStep','workStep'])nodes.set(id,{...element(),querySelector:()=>({focus(){}})});
+ nodes.get('source').focus=()=>{};
  const labels=[...html.matchAll(/data-i18n="([^"]+)"/g)].map(m=>Object.assign(element(),{dataset:{i18n:m[1]}}));
  const document={documentElement:{},getElementById:id=>nodes.get(id),querySelectorAll:q=>q==='[data-i18n]'?labels:[],createElement:element,createTextNode:text=>({textContent:text})};
- const storage={value:stored,getItem(){if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');this.value=v}};
+ const storage={value:stored,getItem(k){if(k==='ggfm.sharing.v1'&&!blocked)return this.passed;if(blocked)throw Error('blocked');return this.value},setItem(k,v){if(blocked)throw Error('blocked');if(k==='ggfm.sharing.v1')this.passed=v;else this.value=v}};
  const context=vm.createContext({document,performance,URLSearchParams,location:{search},navigator:{language:browserLanguage},localStorage:storage,
   fetch:async()=>({ok:true,json:async()=>({discordAvailable:discord,prebuiltEnabled:prebuilt,sourceVersion:'8.0.0',sourceSha256:'ABCD'})}),requestAnimationFrame:cb=>cb()});
  vm.runInContext(script,context);
  await vm.runInContext('ready',context);
  assert.equal(vm.runInContext('Object.values(messages).every(dict=>Object.keys(dict).sort().join()===Object.keys(messages.en).sort().join() && Object.keys(dict).every(key=>(dict[key].match(/{\\w+}/g)||[]).sort().join()===(messages.en[key].match(/{\\w+}/g)||[]).sort().join()))',context),true);
+ assert.equal(dialog.open,true);
+ let cancelled=false;
+ dialog.cancel({preventDefault(){cancelled=true}});
+ assert.ok(cancelled);
+ const rules=nodes.get('rules');
+ const answer=(value,group='sharing')=>{rules.elements[group].value=value;rules.onchange();rules.onsubmit({preventDefault(){}})};
+ for(const wrong of ['cloud','dm']){
+   answer(wrong);
+   assert.equal(nodes.get('rulesRetry').hidden,false);
+   assert.equal(dialog.open,true);
+   assert.equal(storage.passed,undefined);
+ }
+ answer('link');
+ for(const [group,wrong,right] of [['help','direct','guide'],['work','paid','free']]){
+   answer(wrong,group);
+   assert.equal(nodes.get(group+'Retry').hidden,false);
+   assert.equal(dialog.open,true);
+   assert.equal(storage.passed,undefined);
+   answer(right,group);
+ }
+ assert.equal(dialog.open,false);
+ assert.equal(storage.passed,blocked?undefined:'passed');
  return {context,nodes,document,storage,labels};
 }
 const en=await page('en-US',null);
@@ -38,11 +68,17 @@ assert.equal((walkthrough.match(/data-i18n="tourTab/g)||[]).length,5);
 for(const copy of vm.runInContext('Object.values(messages)', en.context)){
  for(let i=1;i<=5;i++)for(const field of ['tourTab','tourTitle','tourBody'])assert.ok(copy[field+i]);
  assert.match(copy.tourBody1,/8\.0\.0/);
+ assert.match(copy.tourWarning,/XAPK/);
+ assert.match(copy.rulesRisk,/NEOWIZ/);
+ assert.doesNotMatch(copy.tourBody2,/ZArchiver|安装|安裝|install|インストール|설치/i);
  assert.match(copy.tourBody2,/\.xapk/i);
  assert.match(copy.tourBody5,/\.apk/i);
  assert.match(copy.packageHint,/APKPure.*Softonic.*8\.0\.0/);
  assert.match(copy.mismatch,/8\.0\.0.*XAPK/);
  for(const key of ['matchedCache','matchedUpload'])assert.match(copy[key],/XAPK/);
+ assert.match(copy.installHint,/XAPK.* APK/);
+ assert.match(copy.shareReason,/XAPK.* APK/);
+ for(const key of ['helpGuide','shareTitle','sharebody'])assert.match(copy[key],/Discord/);
  assert.match(copy.originalOnly,/8\.0\.0 XAPK.*APK/);
  assert.ok(copy.tourBody3.includes(copy.build));
  assert.ok(copy.tourBody4.includes(copy.download));
@@ -126,15 +162,18 @@ await vm.runInContext('prepareDownload({downloadToken:"one-use-token",transferSu
 assert.equal(en.nodes.get('status').className,'complete');
 assert.equal(en.nodes.get('apkDigest').textContent,'A'.repeat(64));
 assert.equal(en.nodes.get('certificate').textContent,'B'.repeat(64));
-assert.equal(en.nodes.get('status').children.length,2);
-const url=en.nodes.get('status').children[1].href;
+assert.equal(en.nodes.get('status').children.length,3);
+assert.equal(en.nodes.get('status').children[2]['aria-describedby'],'shareReminder');
+assert.match(en.nodes.get('status').children[1].children[0].textContent,/Share this page/);
+const url=en.nodes.get('status').children[2].href;
 assert.equal(url,'/api/v1/download/transfer-link?ggfm-apk=2');
 en.nodes.get('language').value='zh';en.nodes.get('language').onchange();
 assert.equal(en.storage.value,'zh');
 assert.equal(en.document.documentElement.lang,'zh-Hans');
-assert.equal(en.nodes.get('status').children[1].href,url);
+assert.equal(en.nodes.get('status').children[2].href,url);
+assert.match(en.nodes.get('status').children[1].children[0].textContent,/分享项目页面/);
 assert.equal(exchanges,1);
-assert.match(en.nodes.get('status').children[1].textContent,/下载/);
+assert.match(en.nodes.get('status').children[2].textContent,/下载/);
 assert.match(html,/#status\.complete\{[^}]*flex-direction:column[^}]*gap:14px/);
 assert.match(html,/button,a\.button\{display:inline-flex/);
 vm.runInContext("show('hashing')",en.context);
@@ -170,7 +209,7 @@ for (const abi of ['armeabi-v7a','arm64-v8a']) {
     return {ok:true,json:async()=>({downloadToken:'selected',abi})};
   };
   await vm.runInContext('prepareDownload({downloadToken:"t",transferSupported:true})',en.context);
-  assert.ok(en.nodes.get('status').children[1].textContent.includes(abi));
+  assert.ok(en.nodes.get('status').children[2].textContent.includes(abi));
   await assert.rejects(vm.runInContext('prepareDownload({downloadToken:"legacy"})',en.context));
 }
 

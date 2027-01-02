@@ -252,7 +252,31 @@ html:has(#installTour[open]){overflow:hidden}
 #guide .tour-play{background:var(--bg);color:var(--pink)}
 #guide .tour-length,#guide .tour-title span{color:#4b243e;font-weight:bold}
 #guide .tour-wave{color:#783855}
+html:has(#rulesDialog[open]){overflow:hidden}
+#rulesDialog{margin:auto;padding:0;width:min(640px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink);border:1px solid #725978;overscroll-behavior:contain;overflow:auto}
+#rulesDialog::backdrop{background:rgb(7 5 12 / .76)}
+#rulesDialog .bar{padding:6px 16px;color:var(--muted)}
+#rulesDialog select{margin-left:auto;font:14px var(--ui)}
+#rules{padding:clamp(14px,3vw,24px);font:15px/1.5 var(--ui);overflow-wrap:anywhere}
+#rules .risk{color:var(--pink);border-left:3px solid currentColor;background:var(--bar);padding:9px 12px;font-weight:700}
+#rules .limit,#rules [role=alert],#installTour .tour-warning{color:#ffca9d}
+#rules .num{color:var(--green)}
+#rulesTitle:focus,#rules legend:focus{outline:none}
+#rules legend{scroll-margin-top:14px}
+#rulesDialog:not([open]){display:none}
+#rules h2{color:var(--pink);margin:0 0 10px;font-size:18px}
+#rules p{margin:8px 0}
+#rules fieldset{border:0;min-width:0;padding:0;margin:16px 0 10px}
+#rules legend{padding:0;font-weight:700;font-size:16px}
+#rules label{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:48px;margin-top:8px;border:1px solid var(--line);cursor:pointer;background:var(--bg)}
+#rules label:hover,#rules label:focus-within,#rules label:has(:checked){border-color:var(--pink);background:var(--bar)}
+#rules input{accent-color:var(--pink);width:18px;height:18px;margin:0;flex:none}
+#rulesRemember{color:var(--muted);font-size:14px}
+#rulesContinue{width:100%}
 #packageHint{font-size:14px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
+#installHint,#shareReminder{display:block;border-left:3px solid var(--pink);padding:10px 14px;background:var(--bg);color:var(--ink);font:15px/1.55 var(--ui)}
+#installHint{margin-bottom:8px;font-weight:650}
+#shareReminder strong{display:block;color:var(--pink);margin-bottom:4px}
 #originalOnly{font-size:14px;line-height:1.5;margin:0 0 10px;color:#ffca9d}
 .tour-window:is([data-view=tourSearch],[data-view=tourFiles],[data-view=tourAndroid],[data-view=tourReceive]){
  color:#243346;background:#f7f9fd;border:0;border-radius:14px;box-shadow:0 8px 24px #0005;font-family:var(--ui)
@@ -308,8 +332,9 @@ html:has(#installTour[open]){overflow:hidden}
 <p class="intro" data-i18n="intro"></p>
 <p class="platform" data-i18n="platform">Android 7.0+ / OpenGL ES 3.0+</p>
 <div class="field"><span class="num">01 /</span><span data-i18n="original"></span></div>
+<strong id="installHint" data-i18n="installHint"></strong>
 <p id="originalOnly" data-i18n="originalOnly"></p>
-<label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file" aria-describedby="originalOnly packageHint"></label>
+<label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file" aria-describedby="installHint originalOnly packageHint"></label>
 <progress id="progress" max="1" value="0"></progress>
 <p id="packageHint" data-i18n="packageHint"></p>
 <div class="field"><span class="num">02 /</span><span data-i18n="options"></span></div>
@@ -356,16 +381,49 @@ html:has(#installTour[open]){overflow:hidden}
   <span class="tour-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21"><path fill="currentColor" d="M6 3 21 12 6 21Z"/></svg></span>
   <span class="tour-title"><strong data-i18n="tourWatch"></strong><span>XAPK → APK</span></span>
   <svg aria-hidden="true" class="tour-wave" viewBox="0 0 76 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13v6m6-10v14m6-19v24m6-20v16m6-12v8m6-5v2m6-8v14m6-18v22m6-25v28m6-21v14m6-13v12m6-9v6m6-5v4"/></svg>
-  <span class="tour-length">0:35</span>
+  <span class="tour-length">0:50</span>
 </button>
 <p id="updateNote"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg><span data-i18n="upgrade"></span></p>
 <section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们手机型号、纪念版版本和出错的步骤。需要附图或日志时，只截取相关部分，先遮住个人信息。请勿发送完整日志、存档或安装包。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
-<section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
+<section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub、Discord 邀请链接、本页链接或教程，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
 <section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section>
 </aside>
 </main>
 <footer><p data-i18n="footer">本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。</p>
 </footer>
+<dialog id="rulesDialog" aria-labelledby="rulesTitle" closedby="none">
+<div class="bar" id="rulesBar"><span class="dots" aria-hidden="true">●<b>●</b><i>●</i></span>~/rules</div>
+<form id="rules" autocomplete="off" aria-labelledby="rulesTitle">
+<h2 id="rulesTitle" tabindex="-1" autofocus><span class="tag">RULE 04 /</span><span data-i18n="rulesTitle"></span></h2>
+<p data-i18n="rulesInput"></p>
+<p data-i18n="rulesReason"></p>
+<p class="risk" data-i18n="rulesRisk"></p>
+<p><strong class="limit" data-i18n="rulesLimit"></strong> <span data-i18n="rulesScope"></span></p>
+<fieldset id="sharingStep">
+<legend tabindex="-1"><span class="num">1/3 · </span><span data-i18n="rulesQuestion"></span></legend>
+<label><input type="radio" name="sharing" value="cloud" required><span data-i18n="rulesCloud"></span></label>
+<label><input type="radio" name="sharing" value="link"><span data-i18n="rulesLink"></span></label>
+<label><input type="radio" name="sharing" value="dm"><span data-i18n="rulesDM"></span></label>
+<p id="rulesRetry" role="alert" hidden data-i18n="rulesRetry"></p>
+</fieldset>
+<fieldset id="helpStep" hidden disabled>
+<legend tabindex="-1"><span class="num">2/3 · </span><span data-i18n="helpQuestion"></span></legend>
+<label><input type="radio" name="help" value="direct" required><span data-i18n="helpDirect"></span></label>
+<label><input type="radio" name="help" value="drive"><span data-i18n="helpDrive"></span></label>
+<label><input type="radio" name="help" value="guide"><span data-i18n="helpGuide"></span></label>
+<p id="helpRetry" role="alert" hidden data-i18n="helpRetry"></p>
+</fieldset>
+<fieldset id="workStep" hidden disabled>
+<legend tabindex="-1"><span class="num">3/3 · </span><span data-i18n="workQuestion"></span></legend>
+<label><input type="radio" name="work" value="free" required><span data-i18n="workGuide"></span></label>
+<label><input type="radio" name="work" value="paid"><span data-i18n="workPaid"></span></label>
+<label><input type="radio" name="work" value="mirror"><span data-i18n="workMirror"></span></label>
+<p id="workRetry" role="alert" hidden data-i18n="workRetry"></p>
+</fieldset>
+<p id="rulesRemember" data-i18n="rulesRemember"></p>
+<button type="submit" id="rulesContinue" disabled data-i18n="rulesNext"></button>
+</form>
+</dialog>
 <dialog id="installTour" aria-labelledby="tourName">
   <div class="bar">
     <span class="dots" aria-hidden="true">●<b>●</b><i>●</i></span>
@@ -377,7 +435,7 @@ html:has(#installTour[open]){overflow:hidden}
     <div class="tour-copy" aria-live="polite" aria-atomic="true">
       <div class="tour-description">
         <h2><span>01 / 05</span><span data-i18n="tourTitle1"></span></h2>
-        <p data-i18n="tourBody1"></p>
+        <p><span data-i18n="tourBody1"></span> <strong class="tour-warning" data-i18n="tourWarning"></strong></p>
       </div>
       <div class="tour-description">
         <h2><span>02 / 05</span><span data-i18n="tourTitle2"></span></h2>
@@ -492,15 +550,16 @@ const messages={
     "tourTab4": "下载",
     "tourTab5": "安装",
     "tourTitle1": "准备原版 XAPK",
-    "tourBody1": "从备份或 APKPure 等应用目录找 Guitar Girl 8.0.0。请使用你有权使用的完整原版 XAPK。更新时也请用原包，别选纪念版 APK。",
-    "tourTitle2": "选中刚才的 .xapk 文件",
-    "tourBody2": "回到本页，点虚线框，在「下载」里选 .xapk 文件。原包不用解压或安装，别选 .apk。",
+    "tourBody1": "从备份或 APKPure 等应用目录获取你有权使用的 Guitar Girl 8.0.0 原版 XAPK。",
+    "tourWarning": "下载后只保存，不要直接安装这个 XAPK。",
+    "tourTitle2": "选择原包打补丁",
+    "tourBody2": "回到 Patcher，点虚线框，在「下载」中选刚才保存的 .xapk 文件。",
     "tourTitle3": "等检查完成，再点制作",
     "tourBody3": "粉色进度条走完后，点「制作纪念版」。通常不用改设置。留在本页，等下载按钮出现。",
     "tourTitle4": "点下载，保存新的 APK",
-    "tourBody4": "制作完成后，点「下载已完成的纪念版 APK」。等浏览器下载完，再打开新文件。",
+    "tourBody4": "制作完成后，点「下载已完成的纪念版 APK」。等浏览器下载完，再打开新文件。请保留原版 .xapk，下次更新还要用。",
     "tourTitle5": "打开 .apk，安装并启动",
-    "tourBody5": "在 Android 上打开新下载的 .apk，按系统提示安装。打开 Guitar Girl Fan Memorial Build，点「启动纪念版」。",
+    "tourBody5": "在 Android 上打开新下载的 .apk，按系统提示安装。打开 Guitar Girl Fan Memorial Build，点「启动纪念版」。 如果看到原版的联网错误，请检查打开的是不是纪念版。",
     "tourGet": "下载 XAPK",
     "tourGot": "已保存到「下载」",
     "tourFolder": "下载",
@@ -508,6 +567,33 @@ const messages={
     "tourStart": "启动纪念版",
     "tourWelcome": "欢迎回来",
     "tourDemo": "演示",
+    "rulesTitle": "守护这个项目",
+    "rulesInput": "这是非官方、非营利的玩家项目，与 NEOWIZ 无关联，也未获其授权。请只用你有权使用的原包。",
+    "rulesReason": "我知道每个人都要自己打补丁很麻烦。但纪念版 APK 里仍有原作内容。",
+    "rulesRisk": "你们也不希望我收到 NEOWIZ 的律师函，被迫停止维护、删除代码仓库吧？",
+    "rulesLimit": "请勿转发或出售原版及补丁后的 APK/XAPK、下载直链、提取素材或完整反编译工程。",
+    "rulesScope": "私信、网盘和镜像站也一样。禁止收费代打包和未经授权的商业用途。",
+    "rulesQuestion": "朋友想玩，为什么不能把做好的 APK 发给对方？",
+    "rulesCloud": "因为文件太大，用网盘分享就可以。",
+    "rulesLink": "因为包里仍有原作内容。应该发本页链接，让朋友自己制作。",
+    "rulesDM": "因为不能公开发布，私信发送就可以。",
+    "rulesRetry": "私信和网盘也属于转发。请分享本页链接，别分享安装包。再试一次吧。",
+    "rulesContinue": "确认并继续",
+    "rulesRemember": "答对三题后，此浏览器会记住结果。",
+    "helpQuestion": "朋友卡在安装步骤，你可以分享什么？",
+    "helpDirect": "把刚生成的 APK 下载直链私发给他。",
+    "helpDrive": "把原版 XAPK 放到网盘，限制一天后失效。",
+    "helpGuide": "发项目 GitHub、Discord 邀请链接、Patcher 页面或教程，陪他一步步操作。",
+    "helpRetry": "即使有时限，下载直链也能直接拿到包。请发项目页面或教程。",
+    "workQuestion": "有人想为社区提供帮助，哪种做法合适？",
+    "workGuide": "免费解答问题，自己写一份操作指南。",
+    "workPaid": "收一点代打包费，只用来补贴带宽。",
+    "workMirror": "把提取的素材或完整反编译工程免费放到镜像站。",
+    "workRetry": "不能收费代打包，也不能免费散发素材或完整反编译工程。可以分享自己的教程。",
+    "rulesNext": "下一题",
+    "installHint": "不要安装原版 XAPK。请在这里选中它，制作完成后只安装纪念版 APK。",
+    "shareTitle": "请分享项目页面或 Discord 邀请，别转发安装包",
+    "shareReason": "即使只是帮朋友，也请别发原版 XAPK、纪念版 APK 或下载直链。收到 NEOWIZ 的律师函可能迫使我停止维护、删除代码仓库。",
     "originalOnly": "更新也要选原版 8.0.0 XAPK，不能用已打补丁的纪念版 APK。",
     "tourQuestion": "要安装此应用吗？",
     "tourCancel": "取消",
@@ -593,7 +679,7 @@ const messages={
     "feat2": "补回错过的限定",
     "feat2body": "打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。",
     "share": "把重逢留给想念她的人",
-    "sharebody": "在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。",
+    "sharebody": "在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub、Discord 邀请链接、本页链接或教程，也请尽量避免大范围主动发帖宣传。",
     "noshare": "请勿分发原版 XAPK 或纪念版 APK。",
     "why": "转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。",
     "support": "遇到问题了？",
@@ -620,15 +706,16 @@ const messages={
     "tourTab4": "Save",
     "tourTab5": "Install",
     "tourTitle1": "Get the original XAPK",
-    "tourBody1": "Look for Guitar Girl 8.0.0 in your backups or a catalog like APKPure. Use an unmodified XAPK you have the right to use. For updates, use the original XAPK again.",
-    "tourTitle2": "Select the XAPK",
-    "tourBody2": "Tap the dashed box here and choose the .xapk in Downloads. Skip .apk files. No need to unpack or install the XAPK.",
+    "tourBody1": "Find an original Guitar Girl 8.0.0 XAPK you’re entitled to use in your backups or a catalog like APKPure.",
+    "tourWarning": "Save the XAPK. Do not install it directly.",
+    "tourTitle2": "Select the file to patch",
+    "tourBody2": "Return to the Patcher, tap the dashed box and choose the .xapk you saved in Downloads.",
     "tourTitle3": "Wait, then build",
     "tourBody3": "Once the pink bar fills, tap “Build memorial edition”. The defaults usually work. Stay on this page until the download button appears.",
     "tourTitle4": "Save the APK",
-    "tourBody4": "After the build finishes, tap “Download the Memorial Build APK”. Wait for your browser to finish downloading the new file.",
+    "tourBody4": "After the build finishes, tap “Download the Memorial Build APK”. Wait for your browser to finish downloading the new file. Keep the original .xapk for future updates.",
     "tourTitle5": "Install and play",
-    "tourBody5": "Open the new .apk on Android and follow the prompts. Open Guitar Girl Fan Memorial Build and tap “Start memorial build”.",
+    "tourBody5": "Open the new .apk on Android and follow the prompts. Open Guitar Girl Fan Memorial Build and tap “Start memorial build”. If you see a connection error, check that you opened the Memorial Build rather than the original game.",
     "tourGet": "Download XAPK",
     "tourGot": "Saved to Downloads",
     "tourFolder": "Downloads",
@@ -636,6 +723,33 @@ const messages={
     "tourStart": "Start memorial build",
     "tourWelcome": "Welcome back",
     "tourDemo": "Demo",
+    "rulesTitle": "Keep the project around",
+    "rulesInput": "This is an unofficial, nonprofit fan project, unaffiliated with and not authorized by NEOWIZ. Only use an original copy you’re entitled to use.",
+    "rulesReason": "I know it’s a hassle to patch the game yourself. The Memorial APK still contains original game content.",
+    "rulesRisk": "I don’t think any of us want a letter from NEOWIZ’s lawyers forcing me to stop maintaining this project and delete the repository.",
+    "rulesLimit": "Never share or sell original or patched APK/XAPK files, generated download links, extracted assets or full decompilations.",
+    "rulesScope": "This includes DMs, shared drives and mirrors. No paid builds or unauthorized commercial use.",
+    "rulesQuestion": "Why can’t you send the finished APK to a friend?",
+    "rulesCloud": "It’s too large for chat. A shared drive is fine.",
+    "rulesLink": "It still contains original game content. Send this page so they can make their own copy.",
+    "rulesDM": "Only public posts are a problem. A private message is fine.",
+    "rulesRetry": "DMs and shared drives both pass on the game files. Share this page instead. Try again.",
+    "rulesContinue": "Confirm and continue",
+    "rulesRemember": "This browser will remember once you get all three right.",
+    "helpQuestion": "A friend is stuck installing the game. What can you share?",
+    "helpDirect": "Send them your generated APK download link by DM.",
+    "helpDrive": "Put the original XAPK on a shared drive for one day.",
+    "helpGuide": "Share the project GitHub, Discord invite, Patcher page or guide and walk them through it.",
+    "helpRetry": "Even a temporary download link gives direct access to the file. Share a project page or guide.",
+    "workQuestion": "Which is a good way to help the community?",
+    "workGuide": "Answer questions for free and write your own guide.",
+    "workPaid": "Charge a small fee for builds just to cover bandwidth.",
+    "workMirror": "Mirror extracted assets or a full decompilation for free.",
+    "workRetry": "No paid builds. Extracted assets and full decompilations can’t be shared even for free. You can share your own guide.",
+    "rulesNext": "Next question",
+    "installHint": "Don’t install the original XAPK. Select it here, then install only the Memorial APK you create.",
+    "shareTitle": "Share this page or a Discord invite. Keep game files private.",
+    "shareReason": "Even when helping a friend, don’t send the original XAPK, Memorial APK or generated download links. A letter from NEOWIZ’s lawyers could force me to stop maintaining the project and delete the repository.",
     "originalOnly": "Even for updates, select the original 8.0.0 XAPK. The patched Memorial APK won’t work.",
     "tourQuestion": "Do you want to install this app?",
     "tourCancel": "Cancel",
@@ -721,7 +835,7 @@ const messages={
     "feat2": "Pick up what you missed",
     "feat2body": "In game settings, open Memorial Features to send retired outfits, guitars, and resources to your mailbox, or switch to a favorite Star Pass season.",
     "share": "For the people who miss her",
-    "sharebody": "If someone on a forum or social feed says they miss Guitar Girl, feel free to reply and let them know they can play again. Please share only the project’s GitHub or this patcher page, and skip broad promotional posts.",
+    "sharebody": "If someone on a forum or social feed says they miss Guitar Girl, feel free to reply and let them know they can play again. Please share only the project’s GitHub, Discord invite, Patcher page or guide, and skip broad promotional posts.",
     "noshare": "Please don’t distribute the original XAPK or Memorial APK.",
     "why": "Reposting the files or uploading them to a shared drive could bring copyright complaints to the volunteers and put the project at risk of removal. Thanks for helping us keep it going.",
     "support": "Something went wrong?",
@@ -753,15 +867,16 @@ Object.assign(messages, {
     "tourTab4": "下載",
     "tourTab5": "安裝",
     "tourTitle1": "準備原版 XAPK",
-    "tourBody1": "從備份或 APKPure 等應用程式目錄找 Guitar Girl 8.0.0。請使用你有權使用的完整原版 XAPK。更新時也請用原檔，別選紀念版 APK。",
-    "tourTitle2": "選擇剛下載的 .xapk 檔",
-    "tourBody2": "回到本頁，點虛線框，在「下載」中選 .xapk 檔。原檔不用解壓縮或安裝，別選 .apk。",
+    "tourBody1": "從備份或 APKPure 等應用程式目錄取得你有權使用的 Guitar Girl 8.0.0 原版 XAPK。",
+    "tourWarning": "下載後只要儲存，不要直接安裝這個 XAPK。",
+    "tourTitle2": "選取原檔套用補丁",
+    "tourBody2": "回到 Patcher，點虛線框，在「下載」中選取剛儲存的 .xapk 檔。",
     "tourTitle3": "等檢查完成，再點製作",
     "tourBody3": "等粉紅色進度列跑完，通常可保留預設選項。點「製作紀念版」後留在此頁，等下載按鈕出現。",
     "tourTitle4": "點下載，儲存新的 APK",
-    "tourBody4": "製作完成後，還要再點一次「下載紀念版 APK」。等瀏覽器下載完成，再開啟新檔。",
+    "tourBody4": "製作完成後，還要再點一次「下載紀念版 APK」。等瀏覽器下載完成，再開啟新檔。 請保留原版 .xapk，日後更新還會用到。",
     "tourTitle5": "開啟 .apk，安裝並啟動",
-    "tourBody5": "在 Android 上開啟新下載的 .apk，依系統提示安裝。開啟 Guitar Girl Fan Memorial Build，點「啟動紀念版」。",
+    "tourBody5": "在 Android 上開啟新下載的 .apk，依系統提示安裝。開啟 Guitar Girl Fan Memorial Build，點「啟動紀念版」。 如果看到連線錯誤，請確認開啟的是紀念版。",
     "tourGet": "下載 XAPK",
     "tourGot": "已儲存至「下載」",
     "tourFolder": "下載",
@@ -769,6 +884,33 @@ Object.assign(messages, {
     "tourStart": "啟動紀念版",
     "tourWelcome": "歡迎回來",
     "tourDemo": "示範",
+    "rulesTitle": "守護這個專案",
+    "rulesInput": "這是非官方、非營利的玩家專案，與 NEOWIZ 無關，也未獲其授權。請只使用你有權使用的原版檔案。",
+    "rulesReason": "我知道每個人都要自己套用補丁很麻煩。但紀念版 APK 仍含有原作內容。",
+    "rulesRisk": "你們也不希望我收到 NEOWIZ 的律師函，被迫停止維護、刪除程式碼儲存庫吧？",
+    "rulesLimit": "請勿轉傳或販售原版及套用補丁後的 APK/XAPK、下載直連、擷取素材或完整反編譯專案。",
+    "rulesScope": "私訊、雲端硬碟和鏡像站也一樣。禁止收費代製和未經授權的商業用途。",
+    "rulesQuestion": "朋友想玩，為什麼不能把做好的 APK 傳給對方？",
+    "rulesCloud": "因為檔案太大，用雲端硬碟分享就可以。",
+    "rulesLink": "因為檔案仍包含原作內容。應該分享本頁連結，讓朋友自己製作。",
+    "rulesDM": "因為不能公開發布，私訊傳送就可以。",
+    "rulesRetry": "私訊和雲端硬碟也算轉傳。請分享本頁連結，別分享安裝檔。再試一次吧。",
+    "rulesContinue": "確認並繼續",
+    "rulesRemember": "答對三題後，此瀏覽器會記住結果。",
+    "helpQuestion": "朋友卡在安裝步驟，可以分享什麼？",
+    "helpDirect": "私訊傳送剛產生的 APK 下載直連。",
+    "helpDrive": "把原版 XAPK 放到雲端硬碟，限時一天。",
+    "helpGuide": "分享專案 GitHub、Discord 邀請連結、Patcher 網頁或教學，陪他一步步操作。",
+    "helpRetry": "即使有時限，下載直連仍能直接取得檔案。請分享專案網頁或教學。",
+    "workQuestion": "想幫助社群，哪種做法合適？",
+    "workGuide": "免費解答問題，自己撰寫操作教學。",
+    "workPaid": "收一點代製費，只用來補貼頻寬。",
+    "workMirror": "把擷取的素材或完整反編譯專案免費放到鏡像站。",
+    "workRetry": "不能收費代製，也不能免費散布素材或完整反編譯專案。可以分享自己的教學。",
+    "rulesNext": "下一題",
+    "installHint": "不要安裝原版 XAPK。請在這裡選取它，製作完成後只安裝紀念版 APK。",
+    "shareTitle": "請分享專案網頁或 Discord 邀請，別轉傳安裝檔",
+    "shareReason": "即使只是幫朋友，也請別傳送原版 XAPK、紀念版 APK 或下載直連。收到 NEOWIZ 的律師函可能迫使我停止維護、刪除程式碼儲存庫。",
     "originalOnly": "更新也要選原版 8.0.0 XAPK，不能使用已套用補丁的紀念版 APK。",
     "tourQuestion": "要安裝這個應用程式嗎？",
     "tourCancel": "取消",
@@ -851,7 +993,7 @@ Object.assign(messages, {
     "feat2": "把錯過的限定帶回家",
     "feat2body": "打開遊戲設定裡的紀念版功能，就能透過信箱領取絕版服裝和吉他、補充資源，也可以切換到喜歡的星級通行證。",
     "share": "把重逢留給想念她的人",
-    "sharebody": "在論壇或社群平台看到有人懷念《吉他少女》，歡迎回覆，告訴他們可以回來玩了。分享時請只附上專案 GitHub 或本頁連結，也請盡量避免大量發文宣傳。",
+    "sharebody": "在論壇或社群平台看到有人懷念《吉他少女》，歡迎回覆，告訴他們可以回來玩了。分享時請只附上專案 GitHub、Discord 邀請連結、本頁連結或教學，也請盡量避免大量發文宣傳。",
     "noshare": "請勿散布原版 XAPK 或紀念版 APK。",
     "why": "轉傳安裝檔或上傳到共享雲端硬碟，可能讓維護者收到著作權申訴，甚至導致專案下架。謝謝你一起照顧這個小小的專案。",
     "support": "遇到問題了嗎？",
@@ -884,15 +1026,16 @@ Object.assign(messages, {
     "tourTab4": "保存",
     "tourTab5": "導入",
     "tourTitle1": "元の XAPK を用意する",
-    "tourBody1": "バックアップや APKPure などで Guitar Girl 8.0.0 を探します。使用する権利のある、改変されていない完全な XAPK を使ってください。更新時も元の XAPK を使います。",
-    "tourTitle2": ".xapk ファイルを選ぶ",
-    "tourBody2": "このページの点線の枠を押し、「ダウンロード」から .xapk を選びます。.apk は選ばず、元の XAPK は解凍もインストールも不要です。",
+    "tourBody1": "バックアップや APKPure などから、使用する権利のある Guitar Girl 8.0.0 の元の XAPK を用意します。",
+    "tourWarning": "XAPK は保存するだけです。直接インストールしないでください。",
+    "tourTitle2": "パッチを当てるファイルを選ぶ",
+    "tourBody2": "Patcher に戻り、点線の枠を押して「ダウンロード」から先ほど保存した .xapk を選びます。",
     "tourTitle3": "確認が終わったら作成する",
     "tourBody3": "ピンクのバーがいっぱいになったら「記念版を作成」を押します。通常は初期設定のまま、ダウンロードボタンが出るまでお待ちください。",
     "tourTitle4": "新しい APK を保存する",
-    "tourBody4": "作成後に「記念版 APK をダウンロード」を押します。ブラウザのダウンロードが終わるまで待ってください。",
+    "tourBody4": "作成後に「記念版 APK をダウンロード」を押します。ブラウザのダウンロードが終わるまで待ってください。 元の .xapk は次回の更新用に残してください。",
     "tourTitle5": ".apk を開いてインストール",
-    "tourBody5": "Android で新しい .apk を開き、案内に従ってインストールします。Guitar Girl Fan Memorial Build を開き「メモリアル版を起動」を押します。",
+    "tourBody5": "Android で新しい .apk を開き、案内に従ってインストールします。Guitar Girl Fan Memorial Build を開き「メモリアル版を起動」を押します。 接続エラーが出たら、記念版を開いているか確認してください。",
     "tourGet": "XAPK をダウンロード",
     "tourGot": "ダウンロードに保存しました",
     "tourFolder": "ダウンロード",
@@ -900,6 +1043,33 @@ Object.assign(messages, {
     "tourStart": "メモリアル版を起動",
     "tourWelcome": "おかえりなさい",
     "tourDemo": "デモ",
+    "rulesTitle": "プロジェクトを守るために",
+    "rulesInput": "NEOWIZ とは無関係で、公認を受けていない非営利のファンプロジェクトです。使用する権利のある原版だけをお使いください。",
+    "rulesReason": "一人ずつパッチを当てるのは手間だと思います。でも記念版 APK にも原作のデータが含まれています。",
+    "rulesRisk": "NEOWIZ の弁護士から通知が届き、私がメンテナンスを打ち切ってリポジトリを削除することになるのは、皆さんも望んでいませんよね。",
+    "rulesLimit": "原版・パッチ済みの APK/XAPK、生成された直リンク、抽出素材、逆コンパイル結果一式の共有・販売は禁止です。",
+    "rulesScope": "DM、共有ドライブ、ミラーサイトも同様です。有料の作成代行や無断の商用利用も禁止です。",
+    "rulesQuestion": "作成した APK を友達に送れないのはなぜですか？",
+    "rulesCloud": "容量が大きいから。共有ドライブなら送ってよい。",
+    "rulesLink": "原作のデータが含まれるから。このページを教えて各自で作ってもらう。",
+    "rulesDM": "一般公開だけが問題だから。DM なら送ってよい。",
+    "rulesRetry": "DM や共有ドライブでも再配布になります。ページのリンクだけを共有してください。もう一度選んでください。",
+    "rulesContinue": "確認して進む",
+    "rulesRemember": "全3問に正解すると、このブラウザに記録されます。",
+    "helpQuestion": "インストールに困っている友達に何を共有しますか？",
+    "helpDirect": "作成した APK の直リンクを DM で送る。",
+    "helpDrive": "元の XAPK を共有ドライブで一日だけ公開する。",
+    "helpGuide": "プロジェクトの GitHub、Discord 招待リンク、Patcher ページ、ガイドのいずれかを教えて手順を説明する。",
+    "helpRetry": "期限付きでも直リンクからファイルを入手できます。ページやガイドを共有してください。",
+    "workQuestion": "コミュニティのためにできることは？",
+    "workGuide": "無料で質問に答え、自分でガイドを書く。",
+    "workPaid": "通信費だけ受け取って作成を代行する。",
+    "workMirror": "抽出素材や逆コンパイル結果一式を無料でミラー公開する。",
+    "workRetry": "有料の作成代行は禁止です。抽出素材や逆コンパイル結果一式は無料でも配布できません。自作のガイドは共有できます。",
+    "rulesNext": "次の問題へ",
+    "installHint": "元の XAPK はインストールせず、ここで選択してください。インストールするのは作成した記念版 APK だけです。",
+    "shareTitle": "ゲームファイルは送らず、このページや Discord 招待リンクを共有してください",
+    "shareReason": "友達にも元の XAPK や記念版 APK、直リンクは送らないでください。NEOWIZ の弁護士からの通知で、メンテナンスの打ち切りとリポジトリの削除を迫られるおそれがあります。",
     "originalOnly": "更新時も元の 8.0.0 XAPK を選びます。パッチ適用済みの記念版 APK は使えません。",
     "tourQuestion": "このアプリをインストールしますか？",
     "tourCancel": "キャンセル",
@@ -982,7 +1152,7 @@ Object.assign(messages, {
     "feat2": "逃した限定アイテムを手元に",
     "feat2body": "ゲーム設定の記念版メニューから、限定衣装やギター、資源をメールボックスに送れます。好きなシーズンのスターパスにも切り替えられます。",
     "share": "このゲームを懐かしんでいる人へ",
-    "sharebody": "掲示板やSNSで『ギター少女』が懐かしいという人を見かけたら、また遊べるよ、と返信してもらえるとうれしいです。紹介するリンクはプロジェクトの GitHub かこのページだけにして、大々的な宣伝投稿はお控えください。",
+    "sharebody": "掲示板やSNSで『ギター少女』が懐かしいという人を見かけたら、また遊べるよ、と返信してもらえるとうれしいです。紹介するリンクはプロジェクトの GitHub、Discord 招待リンク、このページ、ガイドだけにして、大々的な宣伝投稿はお控えください。",
     "noshare": "元の XAPK もパッチ適用後の APK も再配布しないでください。",
     "why": "ファイルの転載や共有ドライブへのアップロードがきっかけで、運営している有志に著作権の申し立てが届き、公開を続けられなくなることがあります。この場所を一緒に大切にしてくれて、ありがとう。",
     "support": "困ったときは",
@@ -1015,15 +1185,16 @@ Object.assign(messages, {
     "tourTab4": "저장",
     "tourTab5": "설치",
     "tourTitle1": "원본 XAPK 준비하기",
-    "tourBody1": "백업이나 APKPure 같은 앱 목록에서 Guitar Girl 8.0.0을 찾아보세요. 사용 권한이 있는 원본 XAPK 전체 파일이 필요해요. 업데이트할 때도 원본 XAPK를 사용하세요.",
-    "tourTitle2": ".xapk 파일 선택하기",
-    "tourBody2": "점선 상자를 누르고 다운로드 폴더에서 .xapk를 선택하세요. 압축을 풀거나 설치할 필요가 없어요. .apk는 건너뛰세요.",
+    "tourBody1": "백업이나 APKPure 등에서 사용 권한이 있는 Guitar Girl 8.0.0 원본 XAPK를 준비하세요.",
+    "tourWarning": "이 XAPK는 저장만 하고 직접 설치하지 마세요.",
+    "tourTitle2": "패치할 원본 선택하기",
+    "tourBody2": "Patcher로 돌아와 점선 상자를 누르고 다운로드 폴더에서 방금 저장한 .xapk 파일을 선택하세요.",
     "tourTitle3": "확인이 끝나면 기념판 만들기",
     "tourBody3": "분홍색 막대가 다 차면 ‘기념판 만들기’를 누르세요. 기본 설정 그대로 다운로드 버튼이 나올 때까지 기다리세요.",
     "tourTitle4": "새 APK 다운로드하기",
-    "tourBody4": "제작이 완료되면 ‘기념판 APK 다운로드’를 한 번 더 누르세요. 브라우저에서 다운로드가 끝날 때까지 기다리세요.",
+    "tourBody4": "제작이 완료되면 ‘기념판 APK 다운로드’를 한 번 더 누르세요. 브라우저에서 다운로드가 끝날 때까지 기다리세요. 다음 업데이트를 위해 원본 .xapk는 보관하세요.",
     "tourTitle5": ".apk를 열고 설치하기",
-    "tourBody5": "Android에서 새 .apk를 열어 설치하세요. Guitar Girl Fan Memorial Build에서 ‘메모리얼 에디션 시작’을 누르세요.",
+    "tourBody5": "Android에서 새 .apk를 열어 설치하세요. Guitar Girl Fan Memorial Build에서 ‘메모리얼 에디션 시작’을 누르세요. 연결 오류가 뜨면 기념판을 실행했는지 확인하세요.",
     "tourGet": "XAPK 다운로드",
     "tourGot": "다운로드 폴더에 저장됨",
     "tourFolder": "다운로드",
@@ -1031,6 +1202,33 @@ Object.assign(messages, {
     "tourStart": "메모리얼 에디션 시작",
     "tourWelcome": "다시 만나서 반가워요",
     "tourDemo": "예시",
+    "rulesTitle": "프로젝트를 지켜 주세요",
+    "rulesInput": "NEOWIZ와 무관하며 공식 승인을 받지 않은 비영리 팬 프로젝트입니다. 사용 권한이 있는 원본만 사용하세요.",
+    "rulesReason": "각자 패치하는 게 번거롭다는 걸 알아요. 하지만 기념판 APK에도 원작 콘텐츠가 들어 있어요.",
+    "rulesRisk": "제가 NEOWIZ 측 변호사의 경고장을 받고 유지보수를 중단하거나 코드 저장소를 삭제하는 걸 여러분도 원치 않으시죠?",
+    "rulesLimit": "원본 및 패치된 APK/XAPK, 생성된 다운로드 직링크, 추출한 리소스, 전체 디컴파일 결과물을 공유하거나 판매하지 마세요.",
+    "rulesScope": "DM, 공유 드라이브, 미러 사이트도 마찬가지예요. 유료 제작 대행과 무단 상업적 이용도 금지합니다.",
+    "rulesQuestion": "완성된 APK를 친구에게 보내면 안 되는 이유는 무엇인가요?",
+    "rulesCloud": "용량이 커서 그래요. 공유 드라이브로 보내면 돼요.",
+    "rulesLink": "원작 콘텐츠가 포함되어 있어서예요. 친구가 직접 만들 수 있도록 이 페이지 링크를 보내요.",
+    "rulesDM": "공개 게시만 문제라서 DM으로 보내면 돼요.",
+    "rulesRetry": "DM이나 공유 드라이브로 보내는 것도 재배포예요. 링크만 공유해 주세요. 다시 선택해 보세요.",
+    "rulesContinue": "확인하고 계속하기",
+    "rulesRemember": "세 문제를 모두 맞히면 이 브라우저에 기록돼요.",
+    "helpQuestion": "친구가 설치에 어려움을 겪고 있어요. 무엇을 공유할 수 있나요?",
+    "helpDirect": "방금 만든 APK 다운로드 직링크를 DM으로 보내요.",
+    "helpDrive": "원본 XAPK를 하루 동안만 공유 드라이브에 올려요.",
+    "helpGuide": "프로젝트 GitHub, Discord 초대 링크, Patcher 페이지 또는 가이드를 보내고 방법을 알려 줘요.",
+    "helpRetry": "기간이 짧아도 직링크로 파일을 받을 수 있어요. 페이지나 가이드를 공유해 주세요.",
+    "workQuestion": "커뮤니티를 돕는 올바른 방법은 무엇인가요?",
+    "workGuide": "무료로 질문에 답하고 직접 가이드를 작성해요.",
+    "workPaid": "통신비만 받고 대신 제작해 줘요.",
+    "workMirror": "추출한 리소스나 전체 디컴파일 결과물을 무료로 미러 사이트에 올려요.",
+    "workRetry": "유료 제작 대행은 금지돼요. 추출한 리소스나 전체 디컴파일 결과물도 무료로 배포할 수 없어요. 직접 쓴 가이드는 공유할 수 있어요.",
+    "rulesNext": "다음 문제",
+    "installHint": "원본 XAPK는 설치하지 말고 여기에서 선택하세요. 제작이 끝나면 기념판 APK만 설치하세요.",
+    "shareTitle": "게임 파일 대신 이 페이지나 Discord 초대 링크를 공유해 주세요",
+    "shareReason": "친구를 도울 때도 원본 XAPK, 기념판 APK, 직링크를 보내지 마세요. NEOWIZ 측 변호사의 경고장으로 제가 유지보수를 중단하고 코드 저장소를 삭제해야 할 수도 있어요.",
     "originalOnly": "업데이트할 때도 원본 8.0.0 XAPK를 선택하세요. 패치된 기념판 APK는 사용할 수 없어요.",
     "tourQuestion": "이 앱을 설치하시겠습니까?",
     "tourCancel": "취소",
@@ -1113,7 +1311,7 @@ Object.assign(messages, {
     "feat2": "놓쳤던 한정 아이템 받기",
     "feat2body": "게임 설정의 기념판 메뉴에서 한정 의상과 기타, 필요한 재화를 우편함으로 보낼 수 있어요. 원하는 시즌의 스타 패스로 바꿀 수도 있어요.",
     "share": "기타소녀를 그리워하는 분께",
-    "sharebody": "게시판이나 SNS에서 기타소녀를 그리워하는 분을 만나면, 다시 플레이할 수 있다고 답글을 남겨 주세요. 링크는 프로젝트 GitHub나 이 페이지만 공유해 주시고, 여러 곳에 홍보 글을 올리는 건 삼가 주세요.",
+    "sharebody": "게시판이나 SNS에서 기타소녀를 그리워하는 분을 만나면, 다시 플레이할 수 있다고 답글을 남겨 주세요. 링크는 프로젝트 GitHub, Discord 초대 링크, 이 페이지 또는 가이드만 공유해 주시고, 여러 곳에 홍보 글을 올리는 건 삼가 주세요.",
     "noshare": "원본 XAPK와 패치한 APK 모두 재배포하지 말아 주세요.",
     "why": "설치 파일을 다시 올리거나 공유 드라이브에 올리면 유지보수자에게 저작권 신고가 들어와 프로젝트를 내리게 될 수도 있어요. 이 작은 프로젝트가 계속될 수 있도록 함께 지켜 주셔서 고마워요.",
     "support": "문제가 생겼나요?",
@@ -1334,6 +1532,51 @@ $('abi').onchange=()=>{
   if(completed){show(health.prebuiltEnabled?'matchedCache':'matchedUpload');renderLanguage()}
   renderMode();
 };
+// A local reminder, not authentication. Only bump this key if the sharing rule changes.
+const rulesKey='ggfm.sharing.v1', rules=$('rules');
+const questions=[['sharing','link','rulesRetry'],['help','guide','helpRetry'],['work','free','workRetry']];
+let rulesPassed=false,questionIndex=0;
+const rulesDialog=$('rulesDialog'), languagePicker=$('language'), languageHome=languagePicker.parentNode;
+try{rulesPassed=localStorage.getItem(rulesKey)==='passed'}catch{}
+if(!rulesPassed){
+  $('rulesBar').append(languagePicker);
+  rulesDialog.addEventListener('cancel',event=>event.preventDefault());
+  rulesDialog.showModal();
+  rulesDialog.scrollTop=0;
+}
+rules.onchange=()=>{
+  const [group,,retry]=questions[questionIndex];
+  $(retry).hidden=true;
+  $('rulesContinue').disabled=!rules.elements[group].value;
+};
+rules.onsubmit=event=>{
+  event.preventDefault();
+  const [group,correct,retry]=questions[questionIndex];
+  const button=$('rulesContinue');
+  button.disabled=true;
+  if(rules.elements[group].value!==correct){
+    $(retry).hidden=false;
+    $(retry).scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(questionIndex<questions.length-1){
+    const current=$(group+'Step');
+    current.hidden=current.disabled=true;
+    const next=$(questions[++questionIndex][0]+'Step');
+    next.hidden=next.disabled=false;
+    if(questionIndex===questions.length-1){
+      button.dataset.i18n='rulesContinue';
+      button.textContent=t('rulesContinue');
+    }
+    next.querySelector('legend').focus();
+    return;
+  }
+  try{localStorage.setItem(rulesKey,'passed')}catch{}
+  rulesPassed=true;
+  rulesDialog.close();
+  languageHome.append(languagePicker);
+  if(!location.hash||location.hash==='#patcher')source.focus({preventScroll:true});
+};
 function markPage(){
   for(const link of document.querySelectorAll('nav a[href^="#"]')){
     if(link.hash===(location.hash||'#patcher'))link.setAttribute('aria-current','location');
@@ -1349,7 +1592,7 @@ if(typeof window!=='undefined'){
   const drop=$('drop');
   for(const name of ['dragover','dragleave','drop'])drop.addEventListener(name,e=>{
     e.preventDefault();drop.classList.toggle('over',name==='dragover');
-    if(name==='drop'&&!busy&&e.dataTransfer.files.length===1){
+    if(name==='drop'&&rulesPassed&&!busy&&e.dataTransfer.files.length===1){
       source.files=e.dataTransfer.files;source.onchange();
     }
   });
@@ -1364,6 +1607,7 @@ if ('serviceWorker' in navigator && globalThis.crypto?.subtle) {
 async function hashFile(f,generation){const s=new SHA256(),size=4*1024*1024;for(let o=0;o<f.size;o+=size){if(generation!==selection)throw Error('selection changed');s.update(new Uint8Array(await f.slice(o,o+size).arrayBuffer()));progress.value=Math.min(1,(o+size)/f.size);await new Promise(requestAnimationFrame)}return s.hex()}
 function enable(ok){$('upload').disabled=!ok||busy||!health}
 source.onchange=async()=>{
+  if(!rulesPassed)return;
   logSteps=[];
   const generation=++selection;
   file=source.files[0];
@@ -1438,11 +1682,18 @@ function download(result){
   result.refresh=renderDownload;
   a.onclick=()=>{result.transferStatus=null;result.integrityFailed=false;renderDownload()};
   renderDownload();
-  status.replaceChildren(message,a);
+  const reminder=document.createElement('div');
+  reminder.id='shareReminder';
+  const title=document.createElement('strong');
+  title.textContent=t('shareTitle');
+  reminder.append(title,t('shareReason'));
+  a.setAttribute('aria-describedby',reminder.id);
+  status.replaceChildren(message,reminder,a);
   if(result.check && result.apkSha256){
     const direct=document.createElement('a');
     direct.href=a.href.split('?')[0]+'?direct=1';
     direct.textContent=t('direct');
+    direct.setAttribute('aria-describedby',reminder.id);
     status.append(direct);
   }
   renderMode();
@@ -1516,6 +1767,7 @@ async function proveSource(){
   return post('prove',{proof:{nonce:c.nonce,chunksBase64:chunks}});
 }
 $('upload').onclick=async()=>{
+  if(!rulesPassed)return;
   if(busy||!file||!health||digest!==health.sourceSha256.toUpperCase())return;
   busy=true;
   source.disabled=true;
@@ -1582,7 +1834,7 @@ function installWalkthrough(){
   const log=[...dialog.querySelectorAll('.tour-line')];
   const bars=[...dialog.querySelectorAll('.tour-music i')];
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const stills=[3.4,4.4,3.1,1.1,3.3], length=7, duration=tabs.length*length;
+  const stills=[3.4,4.4,3.1,1.1,3.3], length=10, duration=tabs.length*length;
   const clamp=n=>Math.min(1,Math.max(0,n));
   const time=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0');
   let seconds=0, index=-1, frame=0, playing=false, last=0, active, focus;
@@ -1707,7 +1959,7 @@ function installWalkthrough(){
     tabs[index].style.setProperty('--played',local/length);
     const clock=time(seconds)+' / '+time(duration);
     if($('tourClock').textContent!==clock)$('tourClock').textContent=clock;
-    scene(reduced.matches&&seconds<duration?stills[index]:local);
+    scene(reduced.matches&&seconds<duration?stills[index]:local*7/length);
   }
   function tick(now){
     if(!playing || !dialog.open)return;
@@ -1738,7 +1990,7 @@ function installWalkthrough(){
     controls();
   }
   function open(){
-    if(dialog.open)return;
+    if(!rulesPassed||dialog.open)return;
     focus=document.activeElement;
     index=-1;seconds=0;active=null;
     name('tourClose','tourClose');
@@ -1782,6 +2034,10 @@ function installWalkthrough(){
   window.addEventListener('hashchange',()=>{
     if(location.hash==='#guide')open();
     else if(dialog.open)close();
+  });
+  rulesDialog.addEventListener('close',()=>{
+    if(location.hash==='#guide')open();
+    else if(location.hash==='#support')$('support').scrollIntoView();
   });
   if(location.hash==='#guide')open();
 }
