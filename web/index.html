@@ -1,11 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#100e17"><title>Guitar Girl Fan Memorial Build · Patcher</title>
 <style>
-:root{color-scheme:dark;--bg:#100e17;--panel:#191621;--bar:#231d2e;--line:#40354e;--ink:#f4eefa;--muted:#bfb2cc;--pink:#f5acce;--green:#8cdebd;--violet:#dbb6f7;--mono:Consolas,"Liberation Mono",monospace}
+:root{color-scheme:dark;--bg:#100e17;--panel:#191621;--bar:#231d2e;--line:#40354e;--ink:#f4eefa;--muted:#bfb2cc;--pink:#f5acce;--green:#8cdebd;--violet:#dbb6f7;--ui:system-ui,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:Consolas,"Liberation Mono",ui-monospace,var(--ui)}
+:root:lang(zh-Hant){--ui:system-ui,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+:root:lang(ja){--ui:system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",sans-serif}
+:root:lang(ko){--ui:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif}
 *{box-sizing:border-box;border-radius:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--ui)}
 header,main,footer{width:min(1100px,94%);margin:auto}
 a{color:var(--pink);text-underline-offset:4px}a:hover{color:var(--green)}
 button,select,input{font:inherit}button,select,summary{cursor:pointer}
@@ -26,14 +30,15 @@ section,details{background:var(--panel);border:1px solid var(--line);padding:22p
 h1,h2,h3,p{margin:0}h1{font:bold clamp(26px,3.5vw,41px)/1.14 var(--mono);letter-spacing:-.05em}
 h1 span{color:var(--pink);display:block;font-size:.84em;margin-top:4px}h2{font-size:18px;line-height:1.45;margin-bottom:16px}h3{font-size:16px}
 p,li,footer{color:var(--muted);font-size:15px}p{margin:.55em 0}strong,li h3{color:var(--ink)}
-.tag,.field,.num,summary,code,small{font-family:var(--mono)}
+.tag,.num,code,#versions small{font-family:var(--mono)}
+.field,summary,small{font-family:var(--ui)}
 .tag,.num{font-size:13px;color:var(--violet);letter-spacing:.04em}.tag{margin-right:9px}
 .intro{margin:12px 0 6px;max-width:62ch}
 .num{color:var(--pink)}
 .drop{display:flex;align-items:center;gap:16px;position:relative;cursor:pointer;padding:16px;background:var(--bg);border:1px dashed #9978aa;overflow-wrap:anywhere}
 .drop:hover,.drop.over{border-color:var(--pink);background:#261e30}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.drop svg{flex:none;color:var(--pink)}#filename{display:block;font:14px/1.5 var(--mono);color:var(--muted)}
+.drop svg{flex:none;color:var(--pink)}#filename{display:block;font:14px/1.5 var(--ui);color:var(--muted)}
 progress{width:100%;height:5px;display:block;appearance:none;-webkit-appearance:none;accent-color:var(--pink);margin-top:6px;border:0;background:var(--line)}
 progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--pink)}
 progress::-moz-progress-bar{background:var(--pink)}
@@ -63,7 +68,7 @@ progress::-moz-progress-bar{background:var(--pink)}
 @media(prefers-reduced-motion:no-preference){.logLine.wait b{animation:pulse 1s ease-in-out alternate infinite}}
 @keyframes pulse{to{opacity:.45}}
 .field{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:bold;margin:18px 0 9px}
-.platform{color:var(--green);font: bold 13px/1.6 var(--mono);text-wrap:balance}
+.platform{color:var(--green);font:600 14px/1.6 var(--ui);text-wrap:balance}
 .options{padding:0;border:0;border-top:1px solid var(--line);margin-top:14px}
 .options summary{padding:10px 0;line-height:24px;font-size:14px}
 .options summary{display:flex;align-items:center;gap:8px}.options summary:before{content:"+"}.options[open] summary:before{content:"−"}.options summary::-webkit-details-marker{display:none}#mode{margin-left:auto;color:var(--ink);font-weight:normal}
@@ -79,7 +84,7 @@ button,a.button{display:inline-flex;justify-content:center;align-items:center;fo
 button:disabled{background:#302838;color:#aea1bb;cursor:default}
 button:enabled:hover,a.button:hover{background:var(--green)}
 .actions{margin-top:6px}.actions button{width:100%}
-#status{padding:13px 24px;background:var(--bar);color:var(--green);font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+#status{padding:13px 24px;background:var(--bar);color:var(--green);font:14px/1.6 var(--ui);overflow-wrap:anywhere}
 #status:before{content:'> ';color:var(--pink)}#status.error{color:#ffadad}
 #status.complete{display:flex;flex-direction:column;gap:14px}#status.complete:before{display:none}#status.complete p{color:var(--green);margin:0}#status.complete.error p{color:inherit}
 aside{display:grid;gap:18px;grid-column:2;grid-row:1;align-content:start;min-width:0}
@@ -99,7 +104,7 @@ footer{padding:17px 0 28px}.legal{display:flex;gap:0 20px;flex-wrap:wrap}
 @media(max-width:800px){
 header{flex-wrap:wrap;gap:4px;padding:12px 0}nav{order:3;width:100%;gap:14px;overflow-x:auto;white-space:nowrap}
 nav .repo{margin-left:auto;padding:8px}main,aside{display:flex;flex-direction:column;align-items:stretch;gap:14px}
-aside{display:contents}.tool{order:0}.band{order:3}.sharing{order:4}.support{order:2}details{order:5}
+aside{display:contents}.tool{order:0}.band{order:4}.sharing{order:3}.support{order:2}details{order:5}
 section,details,.inner{padding:18px}.tool{padding:0}#status,#patchLog{padding:12px 18px}.logLine{gap:6px}
 .twocol{grid-template-columns:1fr;gap:10px}.links a,summary{min-height:44px}.transparency details{padding-bottom:0}.transparency summary{padding:12px 0}
 select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
@@ -112,13 +117,15 @@ select{font-size:16px;min-height:44px}.bar{padding:11px 14px;font-size:12px}
 .tour-title{display:grid;line-height:1.35;gap:4px;min-width:0}
 .tour-title strong{font-size:17px}.tour-title span,.tour-length{font:13px var(--mono);color:var(--pink)}
 .tour-wave{margin-left:auto;width:19%;max-width:76px;min-width:0;color:#bf83ae;flex-shrink:2}
-.support .upgrade{border-top:1px solid var(--line);margin:18px 0 0;padding:14px 0 0}
+#updateNote{display:flex;gap:12px;align-items:flex-start;background:#231d2e;color:#f4eefa;border-left:3px solid #f5acce;padding:14px 16px;margin:0;font-size:14px;line-height:1.65}
+#updateNote svg{flex:none;color:#f5acce;margin-top:2px}
+@media(max-width:800px){#updateNote{order:1}}
 #installTour [hidden],#installTour:not([open]){display:none!important}
 html:has(#installTour[open]){overflow:hidden}
 #installTour{color:var(--ink);margin:auto;padding:0;width:min(620px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);border:1px solid #725978;background:var(--panel);overscroll-behavior:contain;color-scheme:dark}
 #installTour::backdrop{background:rgb(7 5 12 / .82)}
 #installTour .bar{padding:0 0 0 18px;gap:12px;min-height:48px;flex-wrap:nowrap}
-#tourName{font:600 15px system-ui,sans-serif}
+#tourName{font:600 15px var(--ui)}
 .tour-flag{font:12px/1.5 var(--mono);border:1px solid #725978;padding:0 6px;color:var(--violet);text-transform:uppercase;letter-spacing:.05em}
 #installTour button{color:var(--muted);background:transparent;min-height:44px;min-width:44px;padding:0;line-height:1.25}
 #installTour button:enabled:hover{background:#302539;color:var(--ink)}
@@ -158,7 +165,7 @@ html:has(#installTour[open]){overflow:hidden}
 #tourFiles .tour-match{border-color:var(--pink);background:#332235}
 #tourFiles #tourApk.tour-match{border-color:var(--green);background:#193030}
 #tourXapk strong{color:var(--pink)}#tourApk strong,#tourReceive strong{color:var(--green)}
-.tour-caption{font:600 14px/1.4 var(--mono);color:var(--violet)}
+.tour-caption{font:600 14px/1.4 var(--ui);color:var(--violet)}
 .tour-drop{border:1px dashed var(--pink);padding:12px;background:var(--bg);min-height:74px}
 .tour-drop svg{flex:none;width:28px;height:28px;color:var(--pink)}
 .tour-drop small{display:block;margin-top:3px;line-height:1.4}
@@ -169,7 +176,7 @@ html:has(#installTour[open]){overflow:hidden}
 .tour-line{color:var(--ink);gap:6px;min-height:21px}
 .tour-line b{color:var(--green);width:2ch}
 .tour-line.pending,.tour-line.pending b{color:var(--pink)}
-#tourSave{font-family:system-ui,sans-serif;margin-top:4px}
+#tourSave{font-family:var(--ui);margin-top:4px}
 #tourPct{color:var(--green);text-align:right}
 #tourLauncher,#tourAndroid,#tourReceive{gap:20px}
 .tour-logo{font:bold 28px/1.25 var(--mono);letter-spacing:-.04em}
@@ -183,7 +190,7 @@ html:has(#installTour[open]){overflow:hidden}
 #tourPointer i{position:absolute;top:-23px;left:-23px;height:50px;width:50px;background:radial-gradient(closest-side,#f5acce33 0 80%,white 83% 90%,transparent 96%)}
 .tour-track,.tour-controls{display:flex;align-items:center;gap:6px}
 .tour-track{margin:10px 0 6px}
-#installTour .tour-track button{font:600 13px/1.4 var(--mono);flex:1;min-width:0;position:relative;padding-top:7px;background:transparent}
+#installTour .tour-track button{font:600 13px/1.4 var(--ui);flex:1;min-width:0;position:relative;padding-top:7px;background:transparent}
 .tour-track button:before,.tour-track button:after{content:"";position:absolute;inset:6px 0 auto;height:3px;background:var(--line)}
 .tour-track button:after{background:var(--pink);transform-origin:left;transform:scaleX(var(--played,0))}
 #installTour .tour-track button[aria-current],#installTour .tour-track button:hover{color:var(--pink)}
@@ -247,7 +254,7 @@ html:has(#installTour[open]){overflow:hidden}
 #guide .tour-wave{color:#783855}
 #originalOnly{font-size:14px;line-height:1.5;margin:0 0 10px;color:#ffca9d}
 .tour-window:is([data-view=tourSearch],[data-view=tourFiles],[data-view=tourAndroid],[data-view=tourReceive]){
- color:#243346;background:#f7f9fd;border:0;border-radius:14px;box-shadow:0 8px 24px #0005;font-family:system-ui,sans-serif
+ color:#243346;background:#f7f9fd;border:0;border-radius:14px;box-shadow:0 8px 24px #0005;font-family:var(--ui)
 }
 .tour-window strong{color:inherit}
 .tour-window:is([data-view=tourSearch],[data-view=tourFiles],[data-view=tourReceive]) .tour-chrome{
@@ -349,8 +356,10 @@ html:has(#installTour[open]){overflow:hidden}
   <svg aria-hidden="true" class="tour-wave" viewBox="0 0 76 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13v6m6-10v14m6-19v24m6-20v16m6-12v8m6-5v2m6-8v14m6-18v22m6-25v28m6-21v14m6-13v12m6-9v6m6-5v4"/></svg>
   <span class="tour-length">0:35</span>
 </button>
-<section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们手机型号、纪念版版本和出错的步骤。需要附图或日志时，只截取相关部分，先遮住个人信息。请勿发送完整日志、存档或安装包。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div><p class="upgrade" data-i18n="upgrade"></p></section>
-<section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section> <section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
+<p id="updateNote"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg><span data-i18n="upgrade"></span></p>
+<section class="support" id="support"><h2><span class="tag">HELP /</span><span data-i18n="support">遇到问题了？</span></h2><p data-i18n="help">告诉我们手机型号、纪念版版本和出错的步骤。需要附图或日志时，只截取相关部分，先遮住个人信息。请勿发送完整日志、存档或安装包。</p><div class="links"><a href="https://github.com/guitar-girl-resuscitation/.github/issues/new" data-i18n="issue">在 GitHub 提交反馈 ↗</a><a href="https://ggm-patcher.xuetao.host/discord" data-i18n="discord">去 Discord 聊聊 ↗</a></div></section>
+<section class="sharing"><h2><span class="tag">SHARE /</span><span data-i18n="share">把重逢留给想念她的人</span></h2><p data-i18n="sharebody">在论坛或社媒遇到怀念《吉他少女》的人，欢迎回帖告诉他们可以回来玩了。分享时只留项目 GitHub 或本页链接，也请尽量避免大范围主动发帖宣传。</p><p><strong data-i18n="noshare">请勿分发原版 XAPK 或纪念版 APK。</strong> <span data-i18n="why">转发安装包或上传网盘，可能让维护者收到版权投诉，甚至导致项目下架。谢谢你帮我们照顾好这个小项目。</span></p></section>
+<section class="band"><h2><span class="tag">PLAY /</span><span data-i18n="features">回到游戏以后</span></h2><div class="twocol"><article><h3 data-i18n="feat1">按自己的节奏养成</h3><p data-i18n="feat1body">多项升级的要求降到原版的十分之一；原来需要付费的商店礼包也可以免费领取。</p></article><article><h3 data-i18n="feat2">补回错过的限定</h3><p data-i18n="feat2body">打开游戏设置里的「纪念版功能」，就能通过邮箱领取绝版服装和吉他、补充资源，也可以切换想玩的星级通行证。</p></article></div></section>
 </aside>
 </main>
 <footer><p data-i18n="footer">本项目由玩家独立维护，与 NEOWIZ 无关。游戏及原作素材的权利归各自权利人所有。</p>
@@ -511,6 +520,7 @@ const messages={
     "matchedCache": "版本符合要求，可以开始制作了。",
     "matchedUpload": "版本符合要求，可以开始制作了。",
     "mismatch": "版本不匹配，请选择未修改的 8.0.0 原版 XAPK。",
+    "limited": "请求过于频繁",
     "retry": "请在 {seconds} 秒后重试",
     "download": "下载已完成的纪念版 APK",
     "retryApk": "重新下载 APK",
@@ -637,6 +647,7 @@ const messages={
     "matchedCache": "Version confirmed. Ready to build.",
     "matchedUpload": "Version confirmed. Ready to build.",
     "mismatch": "Version mismatch. Choose the unmodified 8.0.0 XAPK.",
+    "limited": "Too many requests",
     "retry": "Retry in {seconds} seconds",
     "download": "Download the Memorial Build APK",
     "retryApk": "Retry APK download",
@@ -767,6 +778,7 @@ Object.assign(messages, {
     "large": "檔案超過 768 MiB 上限",
     "matchedCache": "版本相符，可以開始製作了。",
     "mismatch": "版本不符，請選擇未修改的 8.0.0 原版 XAPK。",
+    "limited": "請求過於頻繁",
     "retry": "請在 {seconds} 秒後再試",
     "download": "下載紀念版 APK",
     "retryApk": "重新下載 APK",
@@ -896,6 +908,7 @@ Object.assign(messages, {
     "large": "ファイルサイズが上限の 768 MiB を超えています",
     "matchedCache": "バージョンを確認できました。記念版を作成できます。",
     "mismatch": "バージョンが一致しません。未改変のオリジナル版 8.0.0 XAPK を選んでください。",
+    "limited": "リクエストが多すぎます",
     "retry": "{seconds} 秒後にもう一度お試しください",
     "download": "記念版 APK をダウンロード",
     "retryApk": "APK を再ダウンロード",
@@ -1025,6 +1038,7 @@ Object.assign(messages, {
     "large": "파일 크기가 768 MiB를 초과해요.",
     "matchedCache": "버전을 확인했어요. 이제 기념판을 만들 수 있어요.",
     "mismatch": "버전이 맞지 않아요. 수정하지 않은 8.0.0 원본 XAPK를 선택해 주세요.",
+    "limited": "요청이 너무 많아요",
     "retry": "{seconds}초 후에 다시 시도해 주세요",
     "download": "기념판 APK 다운로드",
     "retryApk": "APK 다시 다운로드",
@@ -1377,7 +1391,7 @@ source.onchange=async()=>{
   }
 };
 async function json(url,opt){return readJson(await fetch(url,opt))}
-async function readJson(r){const b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
+async function readJson(r){const b=await r.json().catch(()=>({error:`HTTP ${r.status}`}));if(!r.ok){const retry=Number(r.headers.get('Retry-After'));throw Error((r.status===429?t("limited"):b.error||`HTTP ${r.status}`)+(Number.isFinite(retry)&&retry>0?` (${t('retry',{seconds:Math.ceil(retry)})})`:''))}return b}
 // Old workers intercept queryless links and label every stream as XAPK.
 // The format marker lets the server handle a click during worker replacement.
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {

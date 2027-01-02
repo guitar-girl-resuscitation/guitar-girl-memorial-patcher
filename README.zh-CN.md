@@ -158,7 +158,7 @@ export RUST_LOG=info
 原生公网配置使用**本机 Cloudflare Tunnel**，Docker 指南另覆盖 Cloudflare 后的宿主机 nginx。仅通过配置的可信代理边界接受访客身份；禁止绕过代理直连源站，并按部署文档验证 origin 和缓存规则。
 
 - 按 IP 限制请求、API、上传和下载，并限制全局/单 IP 同时处理数。
-- 十分钟内 8 次符合条件的失败会触发十五分钟的进程内封禁。这不是 OS Fail2ban，也不会修改 Cloudflare 账号防火墙规则；重启会清除内存封禁状态。
+- 十分钟内 12 次符合条件的失败会触发十五分钟的进程内封禁。这不是 OS Fail2ban，也不会修改 Cloudflare 账号防火墙规则；重启会清除内存封禁状态。
 - 在整站缓存绕过规则之后，仅为 `/?ggfm-part=…` 加密分片添加 **允许缓存** 规则。缓存键保留完整查询字符串，200 响应的边缘 TTL 可设为 7 天，其他状态不存储。浏览器通过已授权的下载链接取得密钥，逐片解密并保存带版本号的 APK。普通 API、凭证、密钥和完整明文包仍绕过缓存。无需 Cloudflare Workers。[规则表达式与验证](docs/PUBLIC_DEPLOYMENT.md#cloudflare-dashboard-rules)
 - 重型 worker 固定一个，忙时新上传返回 HTTP 503。
 - 上传最大 768 MiB，总超时十分钟，空闲超时三十秒。

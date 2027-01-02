@@ -45,7 +45,7 @@ class DeploymentContract(unittest.TestCase):
         self.assertEqual(security["clientIpHeader"], "cf-connecting-ip")
         self.assertEqual(set(security["trustedProxies"]), {"127.0.0.1/32", "::1/128"})
         self.assertLessEqual(security["maxInFlight"], 32)
-        self.assertEqual(security["failuresBeforeBan"], 8)
+        self.assertEqual(security["failuresBeforeBan"], 12)
         self.assertEqual(security["banSeconds"], 900)
 
     def test_tunnel_template_contract(self):

@@ -46,11 +46,11 @@ impl Default for SecurityConfig {
             client_ip_header: "x-real-ip".into(),
             require_trusted_proxy: false,
             allow_lan_proxy: false,
-            requests_per_minute: 60,
+            requests_per_minute: 90,
             api_per_minute: 20,
             uploads_per_ten_minutes: 2,
             downloads_per_ten_minutes: 4,
-            failures_before_ban: 8,
+            failures_before_ban: 12,
             failure_window_seconds: 600,
             ban_seconds: 900,
             max_tracked_ips: 8192,
@@ -452,9 +452,29 @@ pub async fn protect(
     next: Next,
 ) -> Response {
     let uri = request.uri().clone();
+    let page = request.method() == axum::http::Method::GET
+        && (uri.path() == "/" || uri.path().starts_with("/api/v1/download/"))
+        && !uri.query().is_some_and(|q| q.starts_with("ggfm-part=") || q.starts_with("ggfm-sw="))
+        && request.headers().get(header::ACCEPT)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|accept| accept.split(',').any(|v| v.trim() == "text/html"));
     let mut response = protect_inner(security.clone(), request, next).await;
     let encrypted_part = super::edge::may_cache(&uri, &response);
     response_headers(&mut response, security.authority.is_some());
+    if page && response.status() == StatusCode::TOO_MANY_REQUESTS {
+        // Retry-After is in seconds. Never reflect request strings or tokens.
+        let wait = response.headers()[header::RETRY_AFTER].to_str().ok()
+            .and_then(|s| s.parse::<u64>().ok()).unwrap_or(5);
+        let html = include_str!("../../../web/rate-limit.html").replace("__WAIT__", &wait.to_string());
+        let headers = response.headers_mut();
+        headers.remove(header::CONTENT_LENGTH);
+        headers.remove(header::CONTENT_ENCODING);
+        headers.remove(header::CONTENT_DISPOSITION);
+        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+        headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'"));
+        *response.body_mut() = Body::from(html);
+    }
     if encrypted_part {
         for name in ["cache-control", "cdn-cache-control", "cloudflare-cdn-cache-control"] {
             response.headers_mut().insert(name, HeaderValue::from_static(super::edge::PUBLIC_CACHE));
@@ -555,6 +575,17 @@ async fn protect_inner(security: Arc<Security>, mut request: Request, next: Next
     let activity = request.method() == axum::http::Method::POST && request.uri().path() == "/api/v1/update";
     let response = if let Some(r) = denied {
         r
+    } else if matches!(*request.method(), axum::http::Method::GET | axum::http::Method::HEAD)
+        && matches!(request.uri().path(), "/favicon.ico" | "/apple-touch-icon.png" | "/apple-touch-icon-precomposed.png")
+    {
+        // Browser probes still spend request tokens, but aren't failed routes.
+        if request.uri().path() == "/favicon.ico" {
+            let icon = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#191621"/><path stroke="#f5acce" stroke-width="3" d="M4 12v8m6-13v18m6-22v26m6-21v16m6-13v10"/></svg>"##;
+            let body = if request.method() == axum::http::Method::HEAD { "" } else { icon };
+            ([(header::CONTENT_TYPE, "image/svg+xml")], body).into_response()
+        } else {
+            StatusCode::NO_CONTENT.into_response()
+        }
     } else if matches!(class, Class::Upload) {
         next.run(request).await // upload and each build tool already have bounded timeouts
     } else {
@@ -860,6 +891,38 @@ mod tests {
         s.admit(ip("192.0.2.2"), Class::Api, now + Duration::from_secs(4000))
             .unwrap();
     }
+    #[tokio::test]
+    async fn browser_refreshes_do_not_turn_icon_probes_into_bans() {
+        let mut c = config();
+        c.failures_before_ban = 1;
+        let app = router(Security::new(c).unwrap());
+        for _ in 0..12 {
+            for path in ["/", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"] {
+                let r = app.clone().oneshot(request(path, None)).await.unwrap();
+                assert!(r.status().is_success());
+                if path == "/favicon.ico" {
+                    assert_eq!(r.headers()[header::CONTENT_TYPE], "image/svg+xml");
+                }
+            }
+        }
+        assert_eq!(app.clone().oneshot(request("/missing", None)).await.unwrap().status(), 404);
+        let mut nav = request("/", None);
+        nav.headers_mut().insert(header::ACCEPT, HeaderValue::from_static("text/html,application/xhtml+xml"));
+        let page = app.clone().oneshot(nav).await.unwrap();
+        assert_eq!(page.status(), 429);
+        assert!(page.headers()[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/html"));
+        assert_eq!(page.headers()["cdn-cache-control"], "no-store");
+        let wait = page.headers()[header::RETRY_AFTER].to_str().unwrap().to_owned();
+        let body = axum::body::to_bytes(page.into_body(), 32768).await.unwrap();
+        let text = std::str::from_utf8(&body).unwrap();
+        assert!(text.contains(&format!(">{wait}</span>")) && !text.contains("__WAIT__"));
+        for path in ["/healthz", "/api/v1/update", "/?ggfm-part=example", "/"] {
+            let r = app.clone().oneshot(request(path, None)).await.unwrap();
+            assert_eq!(r.status(), 429);
+            assert_eq!(r.headers()[header::CONTENT_TYPE], "application/json");
+        }
+    }
+
     fn router(s: Arc<Security>) -> Router {
         Router::new()
             .route("/", get(|| async { "test" }))

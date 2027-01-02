@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<title>429 · Guitar Girl Patcher</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e17;color:#f4eefa;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:16px}
+main{max-width:490px;width:100%;border:1px solid #51435f;background:#191621}header{font:14px monospace;color:#dbb6f7;border-bottom:1px solid #40354e;padding:14px 20px;background:#231d2e}b{color:#f5acce;float:right}
+section{padding:clamp(18px,6vw,32px)}h1{font-size:24px;line-height:1.3;margin:0}p{color:#d5ccdf;margin:12px 0 22px}
+time{display:block;font:bold 42px monospace;color:#8cdebd;margin-bottom:22px}
+a{display:block;text-align:center;background:#f5acce;color:#100e17;text-decoration:none;font-weight:bold;padding:12px}a[aria-disabled]{background:#372e43;color:#e5d9ee;cursor:wait}
+</style></head><body>
+<main><header>lily@home ~/patcher <b>HTTP 429</b></header>
+<section><h1 id="title">Too many requests</h1>
+<p id="hint">Please wait before returning to the Patcher. No need to refresh.</p>
+<time><span id="counter">__WAIT__</span> s</time>
+<a id="back" href="/">Back to Patcher</a></section></main>
+<script>
+const labels={
+ en:['Too many requests','This network has made several requests in a short time. Wait for the countdown, then return to the Patcher.','Back to Patcher','You can try again now.'],
+ zh:['请求有点频繁','当前网络的请求较多，暂时限制了访问。倒计时结束后再试，不用反复刷新。','返回补丁工具','等待结束，可以再试了。'],
+ 'zh-Hant':['請求過於頻繁','目前網路的請求較多，暫時限制存取。倒數結束後再試，不必重複重新整理。','返回補丁工具','倒數結束，可以再試了。'],
+ ja:['アクセスが集中しています','このネットワークからのアクセスが一時的に制限されています。再読み込みせずに、カウントダウンが終わるまでお待ちください。','パッチャーに戻る','もう一度お試しください。'],
+ ko:['요청이 너무 많아요','이 네트워크에서 요청이 많아 잠시 접속이 제한됐어요. 새로고침하지 말고 남은 시간이 끝날 때까지 기다려 주세요.','패처로 돌아가기','다시 시도할 수 있어요.']
+};
+let lang=navigator.language||'en';
+try{lang=localStorage.getItem('ggfm.language')||lang}catch{}
+lang=/^zh/i.test(lang)?(/hant|tw|hk|mo/i.test(lang)?'zh-Hant':'zh'):lang.split('-')[0];
+if(!Object.hasOwn(labels,lang))lang='en';
+document.documentElement.lang=lang;
+const copy=labels[lang], get=id=>document.getElementById(id);
+get('title').textContent=copy[0];
+get('hint').textContent=copy[1];
+const link=get('back'), counter=get('counter');
+link.textContent=copy[2];
+link.removeAttribute('href');
+link.setAttribute('aria-disabled','true');
+const until=Date.now()+Number(counter.textContent)*1000;
+function tick(){
+ const left=Math.max(0,Math.ceil((until-Date.now())/1000));
+ counter.textContent=left;
+ if(left){setTimeout(tick,500);return}
+ link.href='/';
+ link.removeAttribute('aria-disabled');
+ get('hint').textContent=copy[3];
+}
+tick();
+</script></body></html>

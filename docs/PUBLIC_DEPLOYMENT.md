@@ -121,17 +121,25 @@ Apply to the dedicated Patcher hostname, not unrelated sites in the zone:
 
 | Budget | Default |
 | --- | --- |
-| All requests per visitor | 60/minute |
+| All requests per visitor | 90/minute |
 | API control requests | 20/minute |
 | Full uploads | 2/10 minutes |
 | Downloads | 4/10 minutes |
 | Active responses | 32 total, 4 per visitor |
 | Heavy build workers | 1, no waiting queue |
 | Tracked visitor addresses | 8192 maximum |
-| Abuse threshold | 8 qualifying failures within 10 minutes |
+| Abuse threshold | 12 qualifying failures within 10 minutes |
 | Temporary ban | 15 minutes, HTTP 429 + Retry-After |
 | Upload | 768 MiB, 10 minutes total, 30 seconds idle |
 | Non-upload handler / response stream | 15 seconds / 30 minutes |
+
+Explicit settings override these defaults. For existing deployments, check
+`security.requestsPerMinute` and `security.failuresBeforeBan` in the active
+configuration. For a [stable gateway](BLUE_GREEN.md), update the gateway
+overlay and restart the deployment once to apply new gateway behavior.
+Worker-only updates leave gateway limits and error pages unchanged.
+
+Browser navigations receive a countdown on HTTP 429. API clients keep JSON and Retry-After. Common browser icon requests count toward the request budget but no longer produce missing-file strikes.
 
 Rates use refillable token buckets, so a short burst up to the stated budget is
 allowed. Concurrency permits remain held until the response body is released;
