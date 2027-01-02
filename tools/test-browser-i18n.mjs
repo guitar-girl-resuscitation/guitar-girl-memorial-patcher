@@ -40,6 +40,9 @@ for(const copy of vm.runInContext('Object.values(messages)', en.context)){
  assert.match(copy.tourBody1,/8\.0\.0/);
  assert.match(copy.tourBody2,/\.xapk/i);
  assert.match(copy.tourBody5,/\.apk/i);
+ assert.match(copy.packageHint,/APKPure.*Softonic.*8\.0\.0/);
+ assert.match(copy.mismatch,/8\.0\.0.*XAPK/);
+ for(const key of ['matchedCache','matchedUpload'])assert.match(copy[key],/XAPK/);
  assert.match(copy.originalOnly,/8\.0\.0 XAPK.*APK/);
  assert.ok(copy.tourBody3.includes(copy.build));
  assert.ok(copy.tourBody4.includes(copy.download));

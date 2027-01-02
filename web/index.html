@@ -252,6 +252,7 @@ html:has(#installTour[open]){overflow:hidden}
 #guide .tour-play{background:var(--bg);color:var(--pink)}
 #guide .tour-length,#guide .tour-title span{color:#4b243e;font-weight:bold}
 #guide .tour-wave{color:#783855}
+#packageHint{font-size:14px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
 #originalOnly{font-size:14px;line-height:1.5;margin:0 0 10px;color:#ffca9d}
 .tour-window:is([data-view=tourSearch],[data-view=tourFiles],[data-view=tourAndroid],[data-view=tourReceive]){
  color:#243346;background:#f7f9fd;border:0;border-radius:14px;box-shadow:0 8px 24px #0005;font-family:var(--ui)
@@ -308,8 +309,9 @@ html:has(#installTour[open]){overflow:hidden}
 <p class="platform" data-i18n="platform">Android 7.0+ / OpenGL ES 3.0+</p>
 <div class="field"><span class="num">01 /</span><span data-i18n="original"></span></div>
 <p id="originalOnly" data-i18n="originalOnly"></p>
-<label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file" aria-describedby="originalOnly"></label>
+<label class="drop" id="drop" for="source"><svg width="30" height="30" viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 25V6h9l3 4h12v15zM15 22v-9m-4 4 4-4 4 4"/></svg><span><strong data-i18n="choose"></strong><span id="filename"></span></span><input id="source" type="file" aria-describedby="originalOnly packageHint"></label>
 <progress id="progress" max="1" value="0"></progress>
+<p id="packageHint" data-i18n="packageHint"></p>
 <div class="field"><span class="num">02 /</span><span data-i18n="options"></span></div>
 <details class="options">
 <summary><span id="archLabel" data-i18n="architecture"></span><span id="mode"></span></summary>
@@ -517,9 +519,10 @@ const messages={
     "loadingStatus": "正在读取部署配置……",
     "hashing": "正在检查安装包版本……",
     "large": "文件超过 768 MiB 上限",
-    "matchedCache": "版本符合要求，可以开始制作了。",
-    "matchedUpload": "版本符合要求，可以开始制作了。",
-    "mismatch": "版本不匹配，请选择未修改的 8.0.0 原版 XAPK。",
+    "packageHint": "已验证过来自 APKPure 和 Softonic 的原版样本。同为 8.0.0，打包方式不同也可能无法使用。",
+    "matchedCache": "校验通过，可以开始制作了。请保留这份原版 XAPK，以后更新可以直接复用。",
+    "matchedUpload": "校验通过，可以开始制作了。请保留这份原版 XAPK，以后更新可以直接复用。",
+    "mismatch": "安装包不匹配。请换一份完整、未修改的 8.0.0 原版 XAPK。不要解压重打包，也不要从已安装的游戏中导出 APK。",
     "limited": "请求过于频繁",
     "retry": "请在 {seconds} 秒后重试",
     "download": "下载已完成的纪念版 APK",
@@ -644,9 +647,10 @@ const messages={
     "loadingStatus": "Reading deployment configuration…",
     "hashing": "Checking the package version…",
     "large": "File exceeds the 768 MiB limit",
-    "matchedCache": "Version confirmed. Ready to build.",
-    "matchedUpload": "Version confirmed. Ready to build.",
-    "mismatch": "Version mismatch. Choose the unmodified 8.0.0 XAPK.",
+    "packageHint": "We’ve verified samples from APKPure and Softonic. Other 8.0.0 files may be packaged differently and fail the check.",
+    "matchedCache": "File verified. Ready to build. Keep this original XAPK for future updates.",
+    "matchedUpload": "File verified. Ready to build. Keep this original XAPK for future updates.",
+    "mismatch": "This file doesn’t match. Try a different, complete original 8.0.0 XAPK. Don’t unpack or repackage it, or export an APK from an installed game.",
     "limited": "Too many requests",
     "retry": "Retry in {seconds} seconds",
     "download": "Download the Memorial Build APK",
@@ -776,8 +780,9 @@ Object.assign(messages, {
     "loadingStatus": "正在讀取網站設定……",
     "hashing": "正在檢查安裝檔版本……",
     "large": "檔案超過 768 MiB 上限",
-    "matchedCache": "版本相符，可以開始製作了。",
-    "mismatch": "版本不符，請選擇未修改的 8.0.0 原版 XAPK。",
+    "packageHint": "已驗證過來自 APKPure 和 Softonic 的原版樣本。同為 8.0.0，封裝方式不同也可能無法使用。",
+    "matchedCache": "驗證通過，可以開始製作了。請保留這份原版 XAPK，日後更新可直接使用。",
+    "mismatch": "安裝檔不符。請換一份完整、未修改的 8.0.0 原版 XAPK。請勿解壓縮後重新封裝，也不要從已安裝的遊戲匯出 APK。",
     "limited": "請求過於頻繁",
     "retry": "請在 {seconds} 秒後再試",
     "download": "下載紀念版 APK",
@@ -859,7 +864,7 @@ Object.assign(messages, {
     "versionsTitle": "此網站使用的元件 · 原始碼更新時間（UTC）",
     "unknownVersion": "未記錄",
     "versionsPending": "等候讀取版本資訊",
-    "matchedUpload": "版本相符，可以開始製作了。",
+    "matchedUpload": "驗證通過，可以開始製作了。請保留這份原版 XAPK，日後更新可直接使用。",
     "uploadButton": "製作紀念版",
     "build": "製作紀念版"
   },
@@ -906,8 +911,9 @@ Object.assign(messages, {
     "loadingStatus": "サイトの設定を読み込んでいます…",
     "hashing": "パッケージのバージョンを確認中…",
     "large": "ファイルサイズが上限の 768 MiB を超えています",
-    "matchedCache": "バージョンを確認できました。記念版を作成できます。",
-    "mismatch": "バージョンが一致しません。未改変のオリジナル版 8.0.0 XAPK を選んでください。",
+    "packageHint": "APKPure と Softonic のサンプルはファイル照合に合格しました。同じ 8.0.0 でもパッケージの作り方によっては一致しません。",
+    "matchedCache": "ファイルを確認しました。作成を開始できます。次回の更新に使えるので、この元の XAPK は残しておいてください。",
+    "mismatch": "ファイルが一致しません。別の未改変の完全な 8.0.0 XAPK をお試しください。解凍して再圧縮したものや、インストール済みのゲームから抽出した APK は使えません。",
     "limited": "リクエストが多すぎます",
     "retry": "{seconds} 秒後にもう一度お試しください",
     "download": "記念版 APK をダウンロード",
@@ -989,7 +995,7 @@ Object.assign(messages, {
     "versionsTitle": "使用中のコンポーネントとソースの更新日時（UTC）",
     "unknownVersion": "記録なし",
     "versionsPending": "バージョン情報を読み込み中",
-    "matchedUpload": "バージョンを確認できました。記念版を作成できます。",
+    "matchedUpload": "ファイルを確認しました。作成を開始できます。次回の更新に使えるので、この元の XAPK は残しておいてください。",
     "uploadButton": "記念版を作成",
     "build": "記念版を作成"
   },
@@ -1036,8 +1042,9 @@ Object.assign(messages, {
     "loadingStatus": "사이트 설정을 불러오는 중…",
     "hashing": "설치 파일 버전을 확인하는 중…",
     "large": "파일 크기가 768 MiB를 초과해요.",
-    "matchedCache": "버전을 확인했어요. 이제 기념판을 만들 수 있어요.",
-    "mismatch": "버전이 맞지 않아요. 수정하지 않은 8.0.0 원본 XAPK를 선택해 주세요.",
+    "packageHint": "APKPure와 Softonic에서 받은 원본 파일로 검증했어요. 같은 8.0.0이라도 패키징 방식에 따라 확인에 실패할 수 있어요.",
+    "matchedCache": "파일 확인이 끝났어요. 이제 기념판을 만들 수 있어요. 다음 업데이트를 위해 이 원본 XAPK를 보관해 주세요.",
+    "mismatch": "파일이 일치하지 않아요. 수정하지 않은 다른 8.0.0 원본 XAPK 전체 파일을 사용해 주세요. 압축을 다시 하거나 설치된 게임에서 추출한 APK는 사용할 수 없어요.",
     "limited": "요청이 너무 많아요",
     "retry": "{seconds}초 후에 다시 시도해 주세요",
     "download": "기념판 APK 다운로드",
@@ -1119,7 +1126,7 @@ Object.assign(messages, {
     "versionsTitle": "사용 중인 구성 요소 · 소스 업데이트 시각(UTC)",
     "unknownVersion": "기록 없음",
     "versionsPending": "버전 정보를 불러오는 중",
-    "matchedUpload": "버전을 확인했어요. 이제 기념판을 만들 수 있어요.",
+    "matchedUpload": "파일 확인이 끝났어요. 이제 기념판을 만들 수 있어요. 다음 업데이트를 위해 이 원본 XAPK를 보관해 주세요.",
     "uploadButton": "기념판 만들기",
     "build": "기념판 만들기"
   }
