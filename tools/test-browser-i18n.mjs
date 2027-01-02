@@ -30,6 +30,22 @@ async function page(browserLanguage, stored, blocked=false, prebuilt=true, disco
  return {context,nodes,document,storage,labels};
 }
 const en=await page('en-US',null);
+assert.match(html,/<button[^>]+id="guide"[^>]+aria-controls="installTour"/);
+assert.doesNotMatch(html,/<section class="guide"|data-i18n="step[123]"/);
+const walkthrough=html.split('<dialog id="installTour"')[1].split('</dialog>')[0];
+assert.doesNotMatch(walkthrough,/<(?:a |input|form|video|iframe|img)\b/i);
+assert.equal((walkthrough.match(/data-i18n="tourTab/g)||[]).length,5);
+for(const copy of vm.runInContext('Object.values(messages)', en.context)){
+ for(let i=1;i<=5;i++)for(const field of ['tourTab','tourTitle','tourBody'])assert.ok(copy[field+i]);
+ assert.match(copy.tourBody1,/8\.0\.0/);
+ assert.match(copy.tourBody2,/\.xapk/i);
+ assert.match(copy.tourBody5,/\.apk/i);
+ assert.match(copy.originalOnly,/8\.0\.0 XAPK.*APK/);
+ assert.ok(copy.tourBody3.includes(copy.build));
+ assert.ok(copy.tourBody4.includes(copy.download));
+ assert.ok(copy.tourBody5.includes(copy.tourStart));
+}
+
 const rpcPage=await page('en-US',null,false,true,true);
 assert.equal(rpcPage.nodes.get('rpcOption').hidden,false);
 assert.equal(rpcPage.nodes.get('rpc').checked,false);
